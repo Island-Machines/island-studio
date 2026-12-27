@@ -181,6 +181,7 @@ export class Computer {
           hear.ended(this.asked ? {} : why)
         })
         this.beat = setInterval(() => ch.write('\x01here\n'), 1000)
+        if (this.asked) this.stop()
         done()
       }),
     )
@@ -212,8 +213,8 @@ export class Computer {
   }
   /** Asks the program to end. It gets a few seconds to plant its feet and switch things off. */
   stop() {
+    this.asked = true // `run` looks at this when the program is still on its way
     if (!this.channel) return
-    this.asked = true
     this.channel.write('\x01stop\n')
     const c = this.client
     setTimeout(() => this.client === c && this.close(), 20_000)

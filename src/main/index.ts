@@ -477,10 +477,18 @@ function createWindow() {
   page.on('before-input-event', (_, key) => {
     if (key.type === 'keyDown' && key.key === 'F12') page.toggleDevTools()
   })
-  window.on('closed', () => {
-    window = undefined
+  const letGo = () => {
     arduino.closeMonitor()
     computer.stop()
+  }
+  window.on('closed', () => {
+    window = undefined
+    letGo()
+  })
+  // The page broke down, and its Stop button with it. So a robot has to stop by itself.
+  page.on('render-process-gone', () => {
+    letGo()
+    page.reload()
   })
   void window.loadURL(`${ORIGIN}/`)
 }

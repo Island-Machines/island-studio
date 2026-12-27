@@ -1,11 +1,15 @@
 // A Jetson that is not there: an SSH server on this computer, with stand-ins for the pins and for Luma-1.
-import { spawn } from 'node:child_process'
+import { type ChildProcess, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import ssh from 'ssh2'
 
-export const standIns = fileURLToPath(new URL('.', import.meta.url))
-export const robotEnv = (home: string) => ({
+const standIns = fileURLToPath(new URL('.', import.meta.url))
+const robotEnv = (home: string) => ({
   ...process.env,
   HOME: home,
   PYTHONPATH: standIns,
@@ -14,7 +18,7 @@ export const robotEnv = (home: string) => ({
   ISLAND_LUMA_STATE: join(home, 'state.json'),
 })
 /** The user is "ada", the password is "secret". */
-export const robotServer = (env: NodeJS.ProcessEnv) =>
+const robotServer = (env: NodeJS.ProcessEnv) =>
   new ssh.Server({ hostKeys: [ssh.utils.generateKeyPairSync('ed25519').private] }, (client: ssh.Connection) =>
     client
       .on('error', () => {})
@@ -37,3 +41,37 @@ export const robotServer = (env: NodeJS.ProcessEnv) =>
         }),
       ),
   )
+export async function until(true_: () => boolean) {
+  for (let tries = 0; tries < 3000; tries++) {
+    if (true_()) return
+    await sleep(10)
+  }
+  throw new Error(`This never came true: ${true_}`)
+}
+
+/** A computer in the network, or Luma-1 that has just stood up and whose owner allows movement. */
+export async function computer(robot = false) {
+  const home = mkdtempSync(join(tmpdir(), 'island-'))
+  const env = robotEnv(home)
+  const server = robotServer(env)
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const read = (name: string) => (existsSync(join(home, name)) ? readFileSync(join(home, name), 'utf8') : '')
+  let body: ChildProcess | undefined
+  if (robot) {
+    mkdirSync(join(home, '.island-studio'))
+    writeFileSync(join(home, '.island-studio/allow-movement'), '')
+    body = spawn('python3', ['-m', 'movement', 'service'], { env, cwd: standIns, stdio: 'inherit' })
+    await until(() => !!read('state.json'))
+  }
+  return {
+    home,
+    read,
+    port: (server.address() as AddressInfo).port,
+    state: () => JSON.parse(read('state.json')) as { running: boolean; state: string; phase: string },
+    close() {
+      body?.kill('SIGKILL')
+      server.close()
+      rmSync(home, { recursive: true, force: true })
+    },
+  }
+}

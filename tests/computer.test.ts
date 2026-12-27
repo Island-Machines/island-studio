@@ -1,13 +1,10 @@
 // The whole way to a Jetson or a robot: a real SSH connection, the real run.py, and stand-ins for pins and robot.
-import { type ChildProcess, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test as plain } from 'vitest'
 import { Computer, type Ending, pinTrouble, type Target } from '../src/main/computer.ts'
 import { root } from './helpers.ts'
-import { robotEnv, robotServer, standIns } from './robot/server.ts'
+import { computer, until } from './robot/server.ts'
 
 const files = Object.fromEntries(
   ['run.py', 'island/__init__.py', 'island/robots.py', 'island/_gpio.py', 'island/_luma.py'].map((n) => [
@@ -16,77 +13,55 @@ const files = Object.fromEntries(
   ]),
 )
 const sleep = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000))
-const until = async (true_: () => boolean) => {
-  while (!true_()) await sleep(0.01)
-}
 
-/** A computer in the network. Every test has its own, so that they can run side by side. */
-async function computer(robot = false) {
-  const home = mkdtempSync(join(tmpdir(), 'island-'))
-  const env = robotEnv(home)
-  const server = robotServer(env)
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+/** Every test has a computer of its own, so that they can run side by side. */
+async function place(robot = false) {
+  const there = await computer(robot)
   const target = (change?: Partial<Target>): Target => ({
     host: '127.0.0.1',
-    port: (server.address() as AddressInfo).port,
+    port: there.port,
     user: 'ada',
     password: 'secret',
     ...change,
   })
-  const read = (name: string) => (existsSync(join(home, name)) ? readFileSync(join(home, name), 'utf8') : '')
   /** Runs a program as the Run button does. `act` gets the text so far each time there is more. */
-  async function run(code: string, act?: (c: Computer, text: string) => void) {
+  async function run(
+    code: string,
+    act?: (c: Computer, text: string) => void,
+    meanwhile?: (c: Computer) => void,
+  ) {
     const c = new Computer()
     let text = ''
-    const end = await new Promise<Ending>((ended, fail) =>
-      c
-        .run(
-          target(),
-          () => {},
-          robot ? 'luma' : '',
-          { ...files, 'main.py': new TextEncoder().encode('from island import *\n' + code) },
-          {
-            text: (t) => {
-              text += t
-              act?.(c, text)
-            },
-            ended,
+    const end = await new Promise<Ending>((ended, fail) => {
+      c.run(
+        target(),
+        () => {},
+        robot ? 'luma' : '',
+        { ...files, 'main.py': new TextEncoder().encode('from island import *\n' + code) },
+        {
+          text: (t) => {
+            text += t
+            act?.(c, text)
           },
-        )
-        .catch(fail),
-    )
+          ended,
+        },
+      ).catch(fail)
+      meanwhile?.(c)
+    })
     return { text, end }
   }
-  let body: ChildProcess | undefined
-  if (robot) {
-    mkdirSync(join(home, '.island-studio'))
-    writeFileSync(join(home, '.island-studio/allow-movement'), '')
-    body = spawn('python3', ['-m', 'movement', 'service'], { env, cwd: standIns, stdio: 'inherit' })
-    await until(() => !!read('state.json'))
-  }
-  return {
-    home,
-    target,
-    read,
-    run,
-    state: () => JSON.parse(read('state.json')) as { running: boolean; state: string; phase: string },
-    close() {
-      body?.kill('SIGKILL')
-      server.close()
-      rmSync(home, { recursive: true, force: true })
-    },
-  }
+  return { ...there, target, run }
 }
-type Place = Awaited<ReturnType<typeof computer>>
+type Place = Awaited<ReturnType<typeof place>>
 const test = plain.extend<{ jetson: Place; luma: Place }>({
   jetson: async ({}, use) => {
-    const c = await computer()
+    const c = await place()
     await use(c)
     c.close()
   },
   /** Has just stood up, and its owner allows movement. */
   luma: async ({}, use) => {
-    const c = await computer(true)
+    const c = await place(true)
     await use(c)
     c.close()
   },
@@ -226,6 +201,11 @@ led.dim(50)`)
         )
       })
 
+      test('stands still when Stop came before the program did', async ({ luma }) => {
+        const r = await luma.run('robot.go(0.2)\nwait(60)', undefined, (c) => c.stop())
+        expect(r.end).toEqual({})
+        expect(luma.read('diary.txt')).not.toContain('walks')
+      })
       test('stands soon after Stop, also when the program refuses to end', async ({ luma }) => {
         const refuses = 'while True:\n    try:\n        robot.go(0.2)\n    except:\n        pass'
         const r = await luma.run(go + refuses, async (c) => {
