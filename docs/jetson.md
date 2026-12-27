@@ -65,6 +65,8 @@ A program can let the real robot walk and turn. Its arms move only in the simula
 | **Stop**           | Ends the program. The robot finishes its step, puts both feet down and stands                                          |
 | **Emergency stop** | Folds the robot down slowly, then its motors go off. It has its own connection, so it also works while a program hangs |
 
+While a program runs on the robot, both buttons stay at the top of every screen in Studio. Another project opens only after **Stop**.
+
 Both need a working network. The switch on the robot works without it.
 
 What Studio does for safety:

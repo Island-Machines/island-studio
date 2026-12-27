@@ -82,7 +82,7 @@ If you try one of these, please [tell us how it went](https://github.com/Island-
 ## Safety
 
 - The real robot moves only after its owner has allowed it **at the robot**. Studio then sends only the robot's own named movements.
-- **Stop** lets it plant its feet and stand. **Emergency stop** folds it down slowly and switches its motors off. Both need a working network, so keep a hand on the switch of the robot.
+- **Stop** lets it plant its feet and stand. **Emergency stop** folds it down slowly and switches its motors off. Both stay in sight on every screen while a program runs on it. They need a working network, so keep a hand on the switch of the robot.
 - The simulator is not the real world. A program that works there can still make a real robot fall.
 - Programs in Python can do on your Jetson or Raspberry Pi what you can do there. Run only programs you trust.
 

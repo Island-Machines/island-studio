@@ -57,7 +57,7 @@ Press **Stop** when you have seen enough. To find a block without opening the li
 
 Studio translates the program, sends it to the board and shows what it says in the **Console**. The program stays on the board, also after you unplug it. It starts again whenever the board gets power.
 
-**Stop** puts an empty program on the board, so that nothing keeps moving.
+**Stop** puts an empty program on the board, so that nothing keeps moving. That also ends a program the board still has from another day. If you only open another project, the board goes on with the program it has.
 
 > Choose **Simulator** in the same list to go back. A good habit: try it there first, then on the real thing.
 
@@ -248,6 +248,7 @@ Would you like to write a whole add-on, with pictures, robots and lessons? Read 
 | "The board does not answer"                        | Is the project made for this kind of board? Press the project's name and **Change the board** if not                                                                                      |
 | An ESP32 or Pico does not take the program         | ESP32: hold its button **BOOT** while Studio sends the program. Pico: unplug it, hold **BOOTSEL** while you plug it in again, and choose **UF2 Board** in the list                        |
 | The program does something odd                     | Turn on **Slow** and watch which block lights up. Put **say** where you are not sure                                                                                                      |
+| "Press Stop first"                                 | A program still runs on your robot, Jetson or Raspberry Pi. Press **Stop** at the top. After that, another project opens                                                                  |
 | The program does nothing                           | Is every block connected to **when the program starts**? Loose blocks do not run                                                                                                          |
 | "This board is missing"                            | The project uses an add-on you do not have. Ask the person you got it from for the `.islandpack` file                                                                                     |
 | I moved something to the trash by mistake          | It is in the trash of your computer. Put it back from there                                                                                                                               |
