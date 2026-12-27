@@ -12,7 +12,9 @@ const lab = { id: 'lab', name: 'Luma', host: '10.0.0.2', port: 22, user: 'ada', 
 const info = { settings: { computers: [lab] } } as Info
 const asked: string[] = []
 const sent: string[] = [] // the programs for the board
+const close = vi.fn()
 vi.stubGlobal('window', {
+  close,
   island: {
     on() {},
     call: (name: string, sketch?: Sketch) => {
@@ -33,7 +35,7 @@ vi.stubGlobal(
     terminate() {}
   },
 )
-const { check, emergency, prepare, run, stop } = await import('../src/ui/run.ts')
+const { check, emergency, leave, prepare, run, stop } = await import('../src/ui/run.ts')
 const { openProject } = await import('../src/ui/projects.ts')
 const { get, set } = await import('../src/ui/store.ts')
 beforeEach(() => {
@@ -82,6 +84,23 @@ test.for([
   expect(asked).toContain('cancelStart')
   expect(sent).toEqual(['', EMPTY])
   expect(get()).toMatchObject({ phase: 'idle', target: 'port:COM1' })
+})
+test.for([
+  ['closes when the board has its empty program', true, 1],
+  ['stays open when the board could not be stopped', false, 0],
+] as const)('a window that somebody closes right after Stop %s', async ([, ok, closed]) => {
+  close.mockClear()
+  slow = 'upload'
+  const stopped = stop()
+  await vi.waitFor(() => expect(asked).toContain('upload'))
+  slow = ''
+  const preventDefault = vi.fn()
+  leave({ preventDefault } as unknown as BeforeUnloadEvent)
+  expect(preventDefault).toHaveBeenCalled()
+  expect(close).not.toHaveBeenCalled()
+  answer({ ok, problems: [], port: 'COM1' })
+  await stopped
+  expect(close).toHaveBeenCalledTimes(closed)
 })
 test('Stop counts while Studio still connects to a computer', async () => {
   set({ info, target: 'pc:lab' })

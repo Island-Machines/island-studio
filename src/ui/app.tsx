@@ -2,7 +2,7 @@ import { IconBlocks, IconHome, IconPuzzle, IconSchool, IconSettings, IconX } fro
 import { useEffect, useRef, useState } from 'react'
 import type { Preview } from '../shared/api.ts'
 import { Button, Dialog, Field, type Icon, IconButton, Text } from './kit.tsx'
-import { check, idle, listen, run, stop } from './run.ts'
+import { check, idle, leave, listen, run, stop } from './run.ts'
 import Addons, { Import } from './screens/addons.tsx'
 import Home from './screens/home.tsx'
 import Learn from './screens/learn.tsx'
@@ -212,7 +212,6 @@ export default function App() {
         note('Another program changed the files of this project. You see the new version.')
       }
     }
-    const leave = () => void save()
     addEventListener('keydown', keys)
     addEventListener('focus', back)
     addEventListener('beforeunload', leave)

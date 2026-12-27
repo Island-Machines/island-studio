@@ -57,7 +57,7 @@ Press **Stop** when you have seen enough. To find a block without opening the li
 
 Studio translates the program, sends it to the board and shows what it says in the **Console**. The program stays on the board, also after you unplug it. It starts again whenever the board gets power.
 
-**Stop** puts an empty program on the board, so that nothing keeps moving. That also ends a program the board still has from another day. If you only open another project, the board goes on with the program it has.
+**Stop** puts an empty program on the board, so that nothing keeps moving. It also ends a program the board still has from another day. The empty program needs a few seconds to get there. So put a robot with wheels on a box for its first try, with the wheels in the air. If you only open another project, the board goes on with the program it has.
 
 > Choose **Simulator** in the same list to go back. A good habit: try it there first, then on the real thing.
 

@@ -55,6 +55,7 @@ process.env.PATH = folder + delimiter + process.env.PATH
 process.on('exit', () => rmSync(folder, { recursive: true, force: true }))
 
 export const plug = (address) => writeFileSync(cable, address)
+export const address = () => readFileSync(cable, 'utf8')
 export const pull = () => rmSync(cable)
 export const hold = () => writeFileSync(held, '')
 export const compiles = () => readFileSync(held, 'utf8') === 'at work'

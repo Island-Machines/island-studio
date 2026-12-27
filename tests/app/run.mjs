@@ -1,7 +1,7 @@
 // The first day of a beginner, in the real window. Build first: npm run build
 import assert from 'node:assert/strict'
 import { computer, until } from '../robot/server.ts'
-import { compiles, free, hold, plug, pull } from './board.mjs'
+import { address, compiles, free, hold, plug, pull } from './board.mjs'
 import { project, studio } from './start.mjs'
 
 const running = '.stop[data-live]'
@@ -154,4 +154,22 @@ await studio(async (page) => {
     luma.close()
   }
 })
+// Many people press Stop and close the window right after it. The empty program still has to get to the board.
+if (process.platform !== 'win32') {
+  await studio(async (page) => {
+    await project(
+      page,
+      { name: 'Last', board: 'boards/uno', mode: 'blocks' },
+      { 'program.blocks.json': '{}' },
+    )
+    plug('COM1')
+    await page.click('text=Run programs on it')
+    await page.click('.run')
+    await text(page, 'Hello from COM2')
+    hold()
+    await page.click('.stop')
+    setTimeout(free, 1000)
+  })
+  assert.equal(address(), 'COM3', 'The board goes on after Stop.')
+}
 console.log('The window works.')

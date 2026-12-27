@@ -192,6 +192,23 @@ export async function letGo() {
   quit()
   return true
 }
+let leaving = false
+/** Closing the window waits until a board has its program, or after Stop the empty one. Closing it twice does not wait. */
+export function leave(e: BeforeUnloadEvent) {
+  void save()
+  const busy = () => get().target.startsWith('port:') && ['starting', 'stopping'].includes(get().phase)
+  if (leaving || !busy()) return
+  e.preventDefault()
+  leaving = true
+  note('Studio closes as soon as the board is ready. To leave at once, close it again.')
+  const end = useStore.subscribe((s) => {
+    if (busy()) return
+    end()
+    leaving = false
+    // Perhaps the board could not be stopped. Then somebody has to read that first.
+    if (!s.notes.some((n) => n.bad)) window.close()
+  })
+}
 /** Does something that takes a while, but runs no program. Stop ends the waiting for it. */
 async function busy<T>(work: string, job: () => Promise<T>) {
   const mine = ++turn
