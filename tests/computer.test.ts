@@ -24,6 +24,13 @@ async function place(robot = false) {
     password: 'secret',
     ...change,
   })
+  let here: () => Promise<unknown> = async () => {}
+  /** From now on the window hangs, until somebody calls what this returns. */
+  const hang = () => {
+    const waiting: (() => void)[] = []
+    here = () => new Promise<void>((done) => waiting.push(done))
+    return () => waiting.forEach((done) => done())
+  }
   /** Runs a program as the Run button does. `act` gets the text so far each time there is more. */
   async function run(
     code: string,
@@ -44,13 +51,14 @@ async function place(robot = false) {
             act?.(c, text)
           },
           ended,
+          here: () => here(),
         },
       ).catch(fail)
       meanwhile?.(c)
     })
     return { text, end }
   }
-  return { ...there, target, run }
+  return { ...there, target, run, hang }
 }
 type Place = Awaited<ReturnType<typeof place>>
 const test = plain.extend<{ jetson: Place; luma: Place }>({
@@ -228,6 +236,17 @@ led.dim(50)`)
         })
         await until(() => luma.read('diary.txt').includes('stands'))
         expect(luma.read('diary.txt')).toMatch(/^walks 0.2 30.0 -?0.0\nstands\n$/)
+      })
+
+      test('stands when the window hangs, and says why', async ({ luma }) => {
+        let wake = () => {}
+        const r = await luma.run(go + 'wait(60)', async () => {
+          await until(() => luma.state().phase === 'walk')
+          wake = luma.hang()
+        })
+        expect(r.end.message).toMatch('Studio did not react')
+        await rests(luma)
+        wake()
       })
 
       test('folds slowly at an emergency stop, however often it is pressed', async ({ luma }) => {

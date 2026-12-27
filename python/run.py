@@ -23,6 +23,7 @@ def main():
 
     _gpio.lines = queue.Queue()
     heard = time.monotonic()
+    mistake = None
     one_at_a_time = threading.Lock()
 
     def finish():
@@ -53,14 +54,15 @@ def main():
         stop()
 
     def watch():
+        nonlocal mistake
         while time.monotonic() - heard < SILENCE:
             time.sleep(0.25)
+        mistake = {"message": "Studio did not react for a few seconds, so the program ended to be safe."}
         stop()
 
     for job in (listen, watch):
         threading.Thread(target=job, daemon=True).start()
 
-    mistake = None
     try:
         with open("main.py", encoding="utf-8") as f:
             code = compile(f.read(), "main.py", "exec")

@@ -18,6 +18,8 @@ export interface Ending {
 interface Hear {
   text(text: string): void
   ended(why: Ending): void
+  /** Answers as long as the window does */
+  here(): Promise<unknown>
 }
 
 const FOLDER = '.island-studio/program'
@@ -188,7 +190,9 @@ export class Computer {
           this.close()
           hear.ended(this.asked ? {} : why)
         })
-        this.beat = setInterval(() => ch.write('\x01here\n'), 1000)
+        // A window that hangs has no Stop button. Then nothing is sent, and the program there ends after five seconds.
+        const beat = () => this.channel === ch && ch.write('\x01here\n')
+        this.beat = setInterval(() => void hear.here().then(beat, () => {}), 1000)
         if (this.asked) this.stop()
         done()
       }),

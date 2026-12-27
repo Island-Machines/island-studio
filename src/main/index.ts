@@ -384,6 +384,7 @@ const api: {
       {
         text: (text) => send('text', text),
         ended: (why) => send('ended', why),
+        here: async () => window!.webContents.executeJavaScript('0'),
       },
     ),
   typeOnComputer: (text) => computer.type(text),

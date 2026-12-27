@@ -96,7 +96,7 @@ await studio(async (page) => {
   // A robot in the network walks until somebody stops it. So its Stop button is on every screen, and its project stays.
   const luma = await computer(true)
   try {
-    const walks = () => luma.read('diary.txt').split('walks').length - 1
+    const walks = () => luma.read('diary.txt').split('walks 0.2').length - 1 // without its steps on the spot
     const stands = () => luma.read('diary.txt').trim().endsWith('stands')
     await page.evaluate(
       (port) =>
@@ -129,11 +129,20 @@ await studio(async (page) => {
     )
     await page.click('.stop')
     await until(stands)
-    // The window breaks down, and its Stop button with it.
+    // The window hangs, and its Stop button with it. So the robot stands without one.
     await page.click('.rail >> text=Program')
     await idle(page)
     await page.click('.run')
     await until(() => walks() === 2)
+    const hangs = page.evaluate(() => {
+      for (const end = Date.now() + 8000; Date.now() < end;);
+    })
+    await until(stands)
+    await hangs
+    await page.waitForSelector('text=Studio did not react')
+    // The window breaks down.
+    await page.click('.run')
+    await until(() => walks() === 3)
     const inside = await page.context().newCDPSession(page)
     inside.send('Page.crash').catch(() => {}) // a page that is gone cannot answer
     await until(stands)
