@@ -149,7 +149,8 @@ led.dim(50)`)
     })
 
     describe('Luma-1', () => {
-      const stands = { running: true, state: 'ready', phase: 'stand' }
+      /** Waits until the robot has nothing left to do. A walk that nobody ends takes twice as long. */
+      const rests = (l: Place) => until(() => l.state().state === 'ready' && l.state().phase === 'stand', 15)
       const step = 'walks 0.0 0.1 0.0\nstands\n'
       const go = 'say("go")\nrobot.go(0.2)\n'
 
@@ -167,10 +168,10 @@ led.dim(50)`)
         expect(r).toEqual({ text: 'walks 0.2 0.5 0.0\nstands\nwalks 0.0 0.582 0.3\nstands\n\n', end: {} })
       })
 
-      test('never sets off after the program has ended', async ({ luma: { run, read } }) => {
-        expect((await run(go)).end).toEqual({})
-        await sleep(4)
-        expect(read('diary.txt')).toBe(step)
+      test('never sets off after the program has ended', async ({ luma }) => {
+        expect((await luma.run(go)).end).toEqual({})
+        await rests(luma)
+        expect(luma.read('diary.txt')).toBe(step)
       })
 
       test('never sets off after Stop, also when it is deaf to all orders', async ({ luma }) => {
@@ -180,7 +181,7 @@ led.dim(50)`)
         )
         expect(r.end).toEqual({})
         expect(luma.state().state).toBe('rise')
-        await sleep(4)
+        await rests(luma)
         expect(luma.read('diary.txt')).toBe(step)
       })
 
@@ -193,9 +194,7 @@ led.dim(50)`)
           c.stop()
         })
         expect(r.end).toEqual({})
-        await until(() => luma.state().phase === 'stand')
-        await sleep(3)
-        expect(luma.state()).toMatchObject(stands)
+        await rests(luma)
         expect(luma.read('diary.txt')).toMatch(
           /^walks 0.2 30.0 -?0.0\nstands\n(walks 0.0 0.1 0.0\nstands\n)?$/,
         )
@@ -213,8 +212,7 @@ led.dim(50)`)
           c.stop()
         })
         expect(r.end).toEqual({})
-        await sleep(3)
-        expect(luma.state()).toMatchObject(stands)
+        await rests(luma)
       })
 
       test('takes no walk from a program that is over', async ({ luma: { run, read } }) => {

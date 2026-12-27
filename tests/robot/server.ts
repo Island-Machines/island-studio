@@ -41,12 +41,9 @@ const robotServer = (env: NodeJS.ProcessEnv) =>
         }),
       ),
   )
-export async function until(true_: () => boolean) {
-  for (let tries = 0; tries < 3000; tries++) {
-    if (true_()) return
-    await sleep(10)
-  }
-  throw new Error(`This never came true: ${true_}`)
+export async function until(true_: () => boolean, seconds = 30) {
+  for (const end = Date.now() + seconds * 1000; !true_(); await sleep(10))
+    if (Date.now() > end) throw new Error(`This never came true: ${true_}`)
 }
 
 /** A computer in the network, or Luma-1 that has just stood up and whose owner allows movement. */
