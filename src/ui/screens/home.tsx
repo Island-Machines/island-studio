@@ -14,8 +14,8 @@ import BoardPicture from '../Board.tsx'
 import { Button, Dialog, Empty, Field, Menu, Segments, Text } from '../kit.tsx'
 import { startLesson } from '../lessons.ts'
 import { BoardMaker } from '../Makers.tsx'
-import { enter, start } from '../projects.ts'
-import { attempt, call, get, note, set, useStore } from '../store.ts'
+import { enter, openProject, start, trash } from '../projects.ts'
+import { attempt, call, get, note, useStore } from '../store.ts'
 
 /** The picture of a board: its own, or a drawing of its pins */
 export function Picture({ board, fill }: { board: string; fill?: boolean }) {
@@ -102,11 +102,7 @@ function Projects({ list, load }: { list: Card[]; load: () => void }) {
         <ul className="list">
           {now.slice(0, more ? undefined : SHOWN).map((c) => (
             <li key={c.path}>
-              <button
-                type="button"
-                className="list-main"
-                onClick={() => void enter(() => call('openProject', c.path))}
-              >
+              <button type="button" className="list-main" onClick={() => void openProject(c.path)}>
                 {c.mode === 'blocks' ? (
                   <IconBlocks size={19} stroke={1.6} aria-label="Blocks" />
                 ) : (
@@ -139,10 +135,7 @@ function Projects({ list, load }: { list: Card[]; load: () => void }) {
                     text: 'Move to the trash',
                     icon: IconTrash,
                     bad: true,
-                    run: () =>
-                      void attempt(() => call('deleteProject', c.path)).then(
-                        () => (get().open?.path === c.path && set({ open: undefined }), load()),
-                      ),
+                    run: () => void trash(c.path).then(load),
                   },
                 ]}
               />

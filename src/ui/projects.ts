@@ -2,6 +2,7 @@
 import type { Open } from '../shared/api.ts'
 import type { Catalog, PartUse } from '../shared/format.ts'
 import { type Blocks, fits, freePins, generate, type Node, pinList } from '../shared/generate.ts'
+import { held, idle, letGo } from './run.ts'
 import { attempt, BLOCKS, boardOf, call, editProject, get, note, save, set, show } from './store.ts'
 
 /** The first program of a new project: small, and it does something you can see at once. */
@@ -69,13 +70,28 @@ export async function start(name: string, board: string, mode: 'blocks' | 'code'
 }
 /** Saves the project that is open now, then opens the next one. */
 export async function enter(job: () => Promise<Open | undefined>) {
+  if (held()) return false
   await save()
   const open = await attempt(job)
-  if (!open) return false
+  if (!open || !(await letGo())) return false
   show(open)
   const info = await attempt(() => call('info'))
   if (info) set({ info })
   return true
+}
+/** Opens a project as it is on the disk now. One whose program runs only comes back into sight. */
+export const openProject = (path: string) =>
+  get().open?.path === path && !idle() ? set({ screen: 'program' }) : enter(() => call('openProject', path))
+/** Moves a project to the trash, also the one that is open. */
+export async function trash(path: string) {
+  const mine = get().open?.path === path
+  if (mine && held()) return
+  await attempt(async () => {
+    await call('deleteProject', path)
+    if (mine && (await letGo()))
+      set({ open: undefined, target: 'sim', phase: 'idle', work: '', screen: 'home' })
+    note('The project is in the trash.')
+  })
 }
 /** The parts of a project on another board. They keep their pins where that board can use them. */
 export function moveParts(all: Catalog, ref: string, parts: PartUse[]): PartUse[] {

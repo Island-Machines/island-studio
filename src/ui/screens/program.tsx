@@ -25,7 +25,7 @@ import BlockEditor from '../BlockEditor.tsx'
 import { Button, Dialog, Field, IconButton, Menu, type MenuItem, Splitter, Text } from '../kit.tsx'
 import Lesson from '../Lesson.tsx'
 import Panel from '../Panel.tsx'
-import { changeBoard, enter } from '../projects.ts'
+import { changeBoard, enter, trash } from '../projects.ts'
 import { aim, coreOf, emergency, look, prepare, run, stop } from '../run.ts'
 import Stage from '../Stage.tsx'
 import { Picture } from './home.tsx'
@@ -187,9 +187,37 @@ function Boards({ onClose }: { onClose: () => void }) {
   )
 }
 
-function Toolbar() {
-  const { open, phase, work, saved, target } = useStore()
+/** Stop, and the emergency stop of the real Luma-1. The same buttons on every screen. */
+export function Stops() {
+  const { phase, target } = useStore()
   const luma = useStore((s) => boardOf(s)?.robot?.driver === 'luma')
+  return (
+    <>
+      {luma && target.startsWith('pc:') && (
+        <Button
+          icon={IconAlertOctagonFilled}
+          className="emergency"
+          title="Luma-1 folds down slowly, then its motors go off"
+          onClick={() => void emergency()}
+        >
+          Emergency stop
+        </Button>
+      )}
+      <Button
+        icon={IconPlayerStopFilled}
+        className="stop"
+        data-live={phase === 'running' || undefined}
+        title="Stop (Shift+F5)"
+        onClick={() => void stop()}
+      >
+        Stop
+      </Button>
+    </>
+  )
+}
+
+function Toolbar() {
+  const { open, phase, work, saved } = useStore()
   const [renaming, setRenaming] = useState(false)
   const [changing, setChanging] = useState(false)
   const project = open!.project
@@ -199,13 +227,6 @@ function Toolbar() {
     await save()
     const to = await attempt(() => call('shareProject', open!.path))
     if (to) note('Saved as one file. Send it to anybody who has Studio.')
-  }
-  const remove = async () => {
-    await attempt(async () => {
-      await call('deleteProject', open!.path)
-      set({ open: undefined, screen: 'home' })
-      note('The project is in the trash.')
-    })
   }
   return (
     <header className="toolbar">
@@ -246,7 +267,7 @@ function Toolbar() {
             icon: IconFolder,
             run: () => void attempt(() => call('showProject', open!.path)),
           },
-          { text: 'Move to the trash', icon: IconTrash, bad: true, run: () => void remove() },
+          { text: 'Move to the trash', icon: IconTrash, bad: true, run: () => void trash(open!.path) },
         ]}
       />
       <span className="saved" aria-live="polite">
@@ -258,25 +279,7 @@ function Toolbar() {
         {work}
       </span>
       <Target />
-      {luma && target.startsWith('pc:') && (
-        <Button
-          icon={IconAlertOctagonFilled}
-          className="emergency"
-          title="Luma-1 folds down slowly, then its motors go off"
-          onClick={() => void emergency()}
-        >
-          Emergency stop
-        </Button>
-      )}
-      <Button
-        icon={IconPlayerStopFilled}
-        className="stop"
-        data-live={phase === 'running' || undefined}
-        title="Stop (Shift+F5)"
-        onClick={() => void stop()}
-      >
-        Stop
-      </Button>
+      <Stops />
       <Button
         tone="signal"
         icon={IconPlayerPlayFilled}

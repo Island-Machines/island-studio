@@ -5,6 +5,7 @@ import { identifier } from '../shared/generate.ts'
 import BoardPicture from './Board.tsx'
 import { Button, Empty, IconButton, Menu, type MenuItem, Select } from './kit.tsx'
 import Part, { Glyph } from './Part.tsx'
+import { idle } from './run.ts'
 import { reset, setSlow } from './sim.ts'
 import { addPart, boardOf, editPart, editProject, note, set, usesOf, useStore } from './store.ts'
 
@@ -52,7 +53,8 @@ export default function Stage() {
   const project = s.open!.project
   const real = s.target !== 'sim'
   const world = project.world ?? 'rover/open-floor'
-  useEffect(reset, [s.open!.path, project.board, project.world, s.all])
+  // A program that runs goes on while you look at another screen, or give the project another name.
+  useEffect(() => void (idle() && reset()), [s.open!.path, project.board, project.world, s.all])
 
   if (!board)
     return (

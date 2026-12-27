@@ -1,13 +1,21 @@
 // The first day of a beginner, in the real window. Build first: npm run build
 import assert from 'node:assert/strict'
+import { computer, until } from '../robot/server.ts'
 import { plug, pull } from './board.mjs'
 import { project, studio } from './start.mjs'
 
 const running = '.stop[data-live]'
+/** Waits until nothing runs and nothing is on its way. */
+const idle = (page) =>
+  page.waitForFunction(() => !document.querySelector('.stop[data-live], .run[aria-busy], .spinner'))
 const text = (page, wanted) =>
   page.waitForFunction((t) => document.querySelector('.console')?.textContent.includes(t), wanted, {
     timeout: 60_000,
   })
+const open = async (page, name) => {
+  await page.click('.rail >> text=Home')
+  await page.click(`.list-main:has(strong:text-is("${name}"))`)
+}
 
 await studio(async (page) => {
   // Every board and robot that comes with Studio is there to choose.
@@ -34,14 +42,20 @@ await studio(async (page) => {
   await page.waitForTimeout(1500)
   assert.equal(await page.locator(running).count(), 0, 'It ran on after Stop.')
 
-  // Code that asks a question. The console takes the answer.
-  const code = 'from island import *\n\nsay("Who are you?")\nname = read_line()\nsay("Hello", name)\n'
+  // Code that asks a question. It waits while you look at something else, and the console takes the answer.
+  // Then it talks without a pause, and Stop still works.
+  const code =
+    'from island import *\n\nsay("Who are you?")\nname = read_line()\nwhile True:\n    say("Hello", name)\n'
   await project(page, { name: 'Ask', board: 'boards/jetson-orin-nano', mode: 'code' }, { 'main.py': code })
   await page.click('.run')
   await text(page, 'Who are you?')
+  await page.click('.rail >> text=Home')
+  await page.click('.rail >> text=Program')
   await page.fill('.panel input', 'Ada')
   await page.keyboard.press('Enter')
   await text(page, 'Hello Ada')
+  await page.click('.stop')
+  await page.waitForSelector(running, { state: 'detached' })
 
   // A real board: Studio gets its tools, offers it, follows it to other addresses, and notices when it is pulled out.
   // Windows starts no script in place of arduino-cli.
@@ -53,15 +67,78 @@ await studio(async (page) => {
   await page.waitForSelector('text=The tools for the Arduino Uno are here')
   plug('COM1')
   await page.click('text=Run programs on it')
+  // It may still run a program from yesterday. Pressing twice must not start a second upload.
+  await page.dblclick('.stop')
+  await idle(page)
   await page.click('.run')
-  await text(page, 'Hello from COM2')
-  await page.click('.stop')
-  await page.waitForSelector(running, { state: 'detached' })
+  await text(page, 'Hello from COM3')
+  await page.dblclick('.stop')
+  await idle(page)
   await target('Arduino Uno')
+  // Stop while the program is still on its way: it arrives, and the empty one follows.
   await page.click('.run')
-  await text(page, 'Hello from COM4')
+  await page.click('.stop')
+  await idle(page)
+  await page.click('.run')
+  await text(page, 'Hello from COM7')
+  // A board keeps its program without Studio. So another project may open, and hears nothing of it.
+  await open(page, 'Ask')
+  await page.waitForTimeout(300)
+  assert.equal(await page.locator('.console-empty').count(), 1, 'Another program talks in this project.')
+  await open(page, 'Real')
+  await page.click('text=Run programs on it')
+  await page.click('.run')
+  await text(page, 'Hello from COM8')
   pull()
-  await page.waitForSelector('text=The board on COM4 was unplugged')
+  await page.waitForSelector('text=The board on COM8 was unplugged')
   await target('Simulator')
+
+  // A robot in the network walks until somebody stops it. So its Stop button is on every screen, and its project stays.
+  const luma = await computer(true)
+  try {
+    const walks = () => luma.read('diary.txt').split('walks').length - 1
+    const stands = () => luma.read('diary.txt').trim().endsWith('stands')
+    await page.evaluate(
+      (port) =>
+        window.island.call('saveComputer', { id: 'lab', name: 'Luma', host: '127.0.0.1', port, user: 'ada' }),
+      luma.port,
+    )
+    const walk = 'from island import *\n\nrobot.go(0.2)\nwait(60)\n'
+    await project(page, { name: 'Walk', board: 'luma-1/luma-1', mode: 'code' }, { 'main.py': walk })
+    await page.click('.target')
+    await page.click('[role=menuitem]:has-text("ada at 127.0.0.1")')
+    await page.click('.run')
+    await page.fill('.dialog .input', 'secret')
+    await page.keyboard.press('Enter')
+    // Stop also counts while the program is still on its way to the robot.
+    await page.click('.stop')
+    await idle(page)
+    assert.equal(walks(), 0, 'Luma-1 walked after Stop.')
+    await page.click('.run')
+    await until(() => walks() === 1)
+    await open(page, 'Real')
+    await page.waitForSelector('text=Press Stop first.')
+    // Without its address in Settings, the emergency stop would not find the robot.
+    await page.click('.rail >> text=Settings')
+    await page.click('[aria-label="Remove Luma"]')
+    await page.waitForTimeout(300)
+    assert.equal(
+      await page.locator('.list strong:text-is("Luma")').count(),
+      1,
+      'A robot that walks was removed.',
+    )
+    await page.click('.stop')
+    await until(stands)
+    // The window breaks down, and its Stop button with it.
+    await page.click('.rail >> text=Program')
+    await idle(page)
+    await page.click('.run')
+    await until(() => walks() === 2)
+    const inside = await page.context().newCDPSession(page)
+    inside.send('Page.crash').catch(() => {}) // a page that is gone cannot answer
+    await until(stands)
+  } finally {
+    luma.close()
+  }
 })
 console.log('The window works.')

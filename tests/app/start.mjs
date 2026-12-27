@@ -51,12 +51,18 @@ export async function studio(work, width = 1440, height = 900) {
     await page.evaluate(([w, h]) => window.resizeTo(w, h), [width, height])
     await page.waitForSelector('.rail')
     await work(page).catch(async (e) => {
-      await page.screenshot({ path: join(root, 'test-results/app.png') })
+      await page.screenshot({ path: join(root, 'test-results/app.png') }).catch(() => {})
       throw e
     })
     if (mistakes.length) throw new Error(mistakes.join('\n'))
-    await page.evaluate(() => window.close())
-    await Promise.race([ended, sleep(10_000).then(() => Promise.reject(new Error('Studio did not close.')))])
+    // Looks for the window once more: a page that broke down has a new one in its place.
+    const now = (await chromium.connectOverCDP(address)).contexts()[0].pages()[0]
+    await now.waitForSelector('.rail')
+    await now.evaluate(() => window.close())
+    await Promise.race([
+      ended,
+      sleep(10_000, null, { ref: false }).then(() => Promise.reject(new Error('Studio did not close.'))),
+    ])
   } finally {
     app.kill()
     await ended

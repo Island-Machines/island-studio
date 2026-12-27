@@ -2,7 +2,7 @@
 import type { Mistake } from '../sim/python.ts'
 import type { Port, Sketch } from '../shared/api.ts'
 import { generate, type Problem, used } from '../shared/generate.ts'
-import { onFrame, play, reset, typeToSim, warm } from './sim.ts'
+import { onFrame, play, quit, reset, typeToSim, warm } from './sim.ts'
 import { attempt, blocksOf, boardOf, call, get, hush, note, save, say, set, useStore } from './store.ts'
 
 /** Marks the block that runs now. The block editor puts its own function here. */
@@ -10,7 +10,7 @@ export const light: { block: (id?: string) => void } = { block: () => {} }
 let map: (string | undefined)[] = []
 onFrame.add((f) => light.block(map[f.line - 1]))
 
-const idle = () => ['idle', 'over'].includes(get().phase)
+export const idle = () => ['idle', 'over'].includes(get().phase)
 const passwords = new Map<string, string>()
 
 function complain(problems: Problem[]) {
@@ -106,10 +106,11 @@ export async function run() {
     if (kind === 'port') {
       const sketch = sketchOf(program?.code)
       if (!sketch) return
-      if (!(await tools())) return set({ phase: 'idle', work: '' })
+      if (!(await tools()) || cancelled()) return set({ phase: 'idle', work: '' })
       const built = await call('upload', sketch, address)
       if (!built.ok) return complain(place(built.problems))
       set({ target: `port:${built.port}` })
+      if (cancelled()) return await halt()
       const speed = speedOf(program ? undefined : files['main.ino'])
       await call('openMonitor', built.port!, sketch.board.fqbn, speed)
       set({ phase: 'running', work: `Running on ${board.name}`, problems: place(built.problems) })
@@ -117,7 +118,7 @@ export async function run() {
       const computer = s.info!.settings.computers.find((c) => c.id === address)
       if (!computer) return complain([{ message: 'Choose where to run it, next to the Run button.' }])
       const word = await password(computer.id)
-      if (word === undefined) return set({ phase: 'idle', work: '' })
+      if (word === undefined || cancelled()) return set({ phase: 'idle', work: '' })
       set({ work: `Connecting to ${computer.name}` })
       map = program?.lines ?? []
       await call(
@@ -128,10 +129,13 @@ export async function run() {
         word,
       )
       passwords.set(address, word)
+      if (cancelled()) return await halt()
       set({ phase: 'running', work: `Running on ${computer.name}` })
     }
   } catch (e) {
-    if (get().phase === 'starting') complain([{ message: e instanceof Error ? e.message : String(e) }])
+    const { phase } = get()
+    if (phase === 'stopping' || (phase === 'starting' && !cancelled()))
+      complain([{ message: e instanceof Error ? e.message : String(e) }])
   }
 }
 
@@ -139,27 +143,57 @@ export async function run() {
 const EMPTY = 'void setup() {}\nvoid loop() {}\n'
 export async function stop() {
   const { phase, target } = get()
-  if (phase === 'idle') return note('Nothing is running.')
+  // A board on the cable may run a program that Studio knows nothing about, such as the one from yesterday.
+  const board = target.startsWith('port:') && !lost()
+  if (phase === 'idle' && !board) return note('Nothing is running.')
+  if (phase === 'stopping') return note('It is already stopping.')
   light.block()
-  const [kind, address] = [target.split(':')[0], target.slice(target.indexOf(':') + 1)]
-  if (kind === 'sim' || phase === 'over') {
-    turn++
+  turn++
+  if (target === 'sim' || (phase === 'over' && !board)) {
     // The goals stay ticked. The next run begins with empty ones.
     set({ phase: 'idle', work: '' })
     return reset()
   }
-  if (phase === 'starting') return note('It is still starting. Press Stop again when it runs.')
-  set({ phase: 'stopping', work: kind === 'port' ? 'Stopping: an empty program is on its way' : 'Stopping' })
-  if (kind === 'port') {
-    const board = boardOf()?.arduino
-    await attempt(() => call('closeMonitor'))
-    const done =
-      board &&
-      (await attempt(() => call('upload', { board, files: { 'main.ino': EMPTY }, libraries: [] }, address)))
-    if (done?.ok) set({ target: `port:${done.port}` })
-    else note('The board could not be stopped from here. Unplug it.', { bad: true })
-    set({ phase: 'idle', work: '' })
-  } else await attempt(() => call('stopComputer'))
+  set({ phase: 'stopping', work: 'Stopping' })
+  // While it is still starting, `run` sees that it was cancelled, and stops what it has just started.
+  if (phase !== 'starting') await halt()
+}
+/** Ends the program on a real board or computer. */
+async function halt() {
+  const { target } = get()
+  if (target.startsWith('pc:')) return void (await attempt(() => call('stopComputer')))
+  set({ work: 'Stopping: an empty program is on its way' })
+  const board = boardOf()?.arduino
+  const sketch = board && { board, files: { 'main.ino': EMPTY }, libraries: [] }
+  await attempt(() => call('closeMonitor'))
+  const done = sketch && (await attempt(() => call('upload', sketch, target.slice('port:'.length))))
+  if (done?.ok) set({ target: `port:${done.port}` })
+  else note('The board could not be stopped from here. Unplug it.', { bad: true })
+  set({ phase: 'idle', work: '' })
+}
+
+/** Says what to do when a program has to stop before its project can close. A board keeps its program without Studio. */
+export function held() {
+  const { phase, target } = get()
+  if (idle() || target === 'sim' || (phase === 'running' && target.startsWith('port:'))) return false
+  note(phase === 'stopping' ? 'It is still stopping. Try again in a moment.' : 'Press Stop first.')
+  return true
+}
+/** The project closes, if it still may: the simulator ends its program, and a board goes on alone. */
+export async function letGo() {
+  await attempt(() => call('closeMonitor')) // first, so that the last words of a board stay out of the next project
+  if (held()) return false
+  turn++
+  quit()
+  return true
+}
+/** Does something that takes a while, but runs no program. Stop ends the waiting for it. */
+async function busy<T>(work: string, job: () => Promise<T>) {
+  const mine = ++turn
+  set({ phase: 'starting', work })
+  const done = await attempt(job)
+  if (mine === turn || get().phase === 'stopping') set({ phase: 'idle', work: '' })
+  return done
 }
 
 /** For the real Luma-1. Works at any time, also when no program runs. */
@@ -171,7 +205,7 @@ export async function emergency() {
     await call('emergencyStop', id, word)
     note('Luma-1 folds down slowly, then its motors go off.')
   })
-  if (get().phase === 'running') await stop()
+  if (['starting', 'running'].includes(get().phase)) await stop()
 }
 
 // ---- the program as Arduino wants it
@@ -222,10 +256,11 @@ export async function check() {
   if (!s.open) return
   if (!idle()) return note('Press Stop first.')
   if (boardOf(s)?.language !== 'arduino') return note('Python needs no compiling. Press Run.')
-  set({ phase: 'starting', work: 'Compiling', problems: [] })
-  await save()
-  const done = await attempt(() => build(s.open!.project.mode === 'blocks' ? s.written?.code : undefined))
-  if (get().phase === 'starting') set({ phase: 'idle', work: '' })
+  set({ problems: [] })
+  const done = await busy('Compiling', async () => {
+    await save()
+    return build(s.open!.project.mode === 'blocks' ? s.written?.code : undefined)
+  })
   if (done && !get().problems.length) note('No mistakes found.')
 }
 /** The compiler speaks about lines. People who use blocks want to see the block. */
@@ -255,13 +290,12 @@ async function tools() {
 export async function prepare() {
   const { arduino, name } = boardOf()!
   if (!idle()) return note('Press Stop first.')
-  set({ phase: 'starting', work: 'Getting the tools', panel: 'console' })
-  const done = await attempt(async () => {
+  set({ panel: 'console' })
+  const done = await busy('Getting the tools', async () => {
     if (!(await tools())) return false
     await call('installCore', coreOf(arduino!.fqbn), arduino!.url)
     return true
   })
-  set({ phase: 'idle', work: '' })
   if (done) note(`The tools for the ${name} are here. Plug it in, and choose it next to Run.`)
 }
 /** The package in an Arduino name such as "arduino:avr:nano" */

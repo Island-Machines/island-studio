@@ -2,11 +2,11 @@ import { IconBlocks, IconHome, IconPuzzle, IconSchool, IconSettings, IconX } fro
 import { useEffect, useRef, useState } from 'react'
 import type { Preview } from '../shared/api.ts'
 import { Button, Dialog, Field, type Icon, IconButton, Text } from './kit.tsx'
-import { check, listen, run, stop } from './run.ts'
+import { check, idle, listen, run, stop } from './run.ts'
 import Addons, { Import } from './screens/addons.tsx'
 import Home from './screens/home.tsx'
 import Learn from './screens/learn.tsx'
-import Program from './screens/program.tsx'
+import Program, { Stops } from './screens/program.tsx'
 import Settings from './screens/settings.tsx'
 import { attempt, call, forget, get, learnInfo, note, save, type Screen, set, useStore } from './store.ts'
 
@@ -39,6 +39,20 @@ function Rail() {
         </span>
       ))}
     </nav>
+  )
+}
+/** What runs on a real board or robot goes on while you look at another screen. Its Stop button comes along. */
+function Live() {
+  const { screen, target, work } = useStore()
+  if (screen === 'program' || target === 'sim' || idle()) return null
+  return (
+    <header className="toolbar live">
+      <span className="work" aria-live="polite">
+        {work}
+      </span>
+      <span className="grow" />
+      <Stops />
+    </header>
   )
 }
 /** Short messages. A popover, so that they are above an open dialog too. */
@@ -229,6 +243,7 @@ export default function App() {
     >
       <Rail />
       <div className="screen">
+        <Live />
         {screen === 'home' ? (
           <Home />
         ) : screen === 'learn' ? (

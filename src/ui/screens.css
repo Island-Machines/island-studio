@@ -12,6 +12,13 @@
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
+.toolbar.live {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  height: 52px;
+  padding-left: 16px;
+}
 .project-name strong {
   max-width: 280px;
   overflow: hidden;

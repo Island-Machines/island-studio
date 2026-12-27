@@ -70,14 +70,18 @@ function make(order: Setup): Slot {
   return slot
 }
 const end = (s: Slot | undefined) => s?.worker.terminate()
+/** Ends the program in the simulator. */
+export function quit() {
+  end(live)
+  live = undefined
+}
 
 /** Puts the robot of this project on its start place. Does nothing when it is there already. */
 export function reset() {
   const order = setup()
   const key = JSON.stringify(order)
   if (live && !live.used && live.key === key) return
-  end(live)
-  live = undefined
+  quit()
   if (spare && spare.key !== key) {
     end(spare)
     spare = undefined

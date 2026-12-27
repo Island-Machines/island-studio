@@ -2,7 +2,7 @@ import { IconCpu, IconDownload, IconExternalLink, IconPlus, IconTrash } from '@t
 import { useEffect, useState } from 'react'
 import type { Computer } from '../../shared/api.ts'
 import { Button, Dialog, Empty, Field, IconButton, Segments, Select, Text } from '../kit.tsx'
-import { password } from '../run.ts'
+import { held, password } from '../run.ts'
 import { attempt, call, change, note, set, useStore } from '../store.ts'
 
 function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: () => void }) {
@@ -99,6 +99,14 @@ function Computers() {
     setBusy('')
     if (found) note(`Connected. ${found}.`)
   }
+  // While a program runs there, the emergency stop needs the address.
+  const edit = (c: Computer) => held() || setOpen(c)
+  const remove = async (c: Computer) => {
+    if (held()) return
+    const settings = await attempt(() => call('removeComputer', c.id))
+    if (settings)
+      set((s) => ({ info: { ...s.info!, settings }, target: s.target === `pc:${c.id}` ? 'sim' : s.target }))
+  }
   return (
     <section>
       <h2>Computers and robots</h2>
@@ -107,7 +115,7 @@ function Computers() {
         <ul className="list">
           {list.map((c) => (
             <li key={c.id}>
-              <button type="button" className="list-main" onClick={() => setOpen(c)}>
+              <button type="button" className="list-main" onClick={() => edit(c)}>
                 <IconCpu size={19} stroke={1.6} aria-hidden />
                 <strong>{c.name}</strong>
                 <span>
@@ -117,15 +125,7 @@ function Computers() {
               <Button busy={busy === c.id} onClick={() => void test(c)}>
                 Test
               </Button>
-              <IconButton
-                icon={IconTrash}
-                label={`Remove ${c.name}`}
-                onClick={() =>
-                  void attempt(() => call('removeComputer', c.id)).then(
-                    (settings) => settings && set((s) => ({ info: { ...s.info!, settings } })),
-                  )
-                }
-              />
+              <IconButton icon={IconTrash} label={`Remove ${c.name}`} onClick={() => void remove(c)} />
             </li>
           ))}
         </ul>
