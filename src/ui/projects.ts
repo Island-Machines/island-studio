@@ -112,11 +112,18 @@ export function moveParts(all: Catalog, ref: string, parts: PartUse[]): PartUse[
   return moved
 }
 export function changeBoard(ref: string) {
-  const { open, all } = get()
+  if (!idle()) return note('Press Stop first.')
+  const { open, all, target } = get()
   const { board, parts, world } = open!.project
+  const undo = () => {
+    if (!idle()) return note('Press Stop first.')
+    set({ target })
+    editProject({ board, parts, world })
+  }
+  set({ target: 'sim' }) // the board or robot of before may not understand the new programs
   editProject({ board: ref, parts: moveParts(all, ref, parts), world: undefined })
   note(`This project is for ${all.boards[ref].name} now. Look at the pins once.`, {
-    act: { label: 'Undo', run: () => editProject({ board, parts, world }) },
+    act: { label: 'Undo', run: undo },
   })
 }
 /** Copies a project made of blocks into a project made of code. The blocks stay as they are. */

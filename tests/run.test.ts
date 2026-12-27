@@ -36,7 +36,7 @@ vi.stubGlobal(
   },
 )
 const { check, emergency, leave, prepare, run, stop } = await import('../src/ui/run.ts')
-const { openProject } = await import('../src/ui/projects.ts')
+const { changeBoard, openProject } = await import('../src/ui/projects.ts')
 const { get, set } = await import('../src/ui/store.ts')
 beforeEach(() => {
   asked.length = sent.length = 0
@@ -113,6 +113,22 @@ test('Stop counts while Studio still connects to a computer', async () => {
   answer(undefined)
   await done
   expect(get().phase).toBe('stopping') // until it hears that the program has ended
+})
+// Stop has to know which board runs the program. And what is chosen for the old board may not understand the new one.
+test('a project gets another board only when nothing runs, and then begins in the simulator', () => {
+  const now = () => [get().open!.project.board, get().target]
+  const both = (work: () => void) => {
+    set({ phase: 'running' })
+    const before = now()
+    work()
+    expect(now()).toEqual(before)
+    set({ phase: 'idle' })
+    work()
+  }
+  both(() => changeBoard('boards/mega'))
+  expect(now()).toEqual(['boards/mega', 'sim'])
+  both(get().notes.at(-1)!.act!.run) // Undo
+  expect(now()).toEqual(['boards/uno', 'port:COM1'])
 })
 test('Stop ends the waiting for the compiler', async () => {
   const done = check()
