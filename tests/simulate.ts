@@ -98,7 +98,7 @@ export async function chip(p: Setup, hex: string, o: Options = {}) {
   const { bench, robot, goals, move } = await setUp(p, o)
   const c = new Chip(hex, all.boards[p.board].chip as ChipName, bench)
   let text = ''
-  c.onText = (t) => ((text += t), goals.hear(text))
+  c.onText = (t) => ((text += t), goals.hear(t))
   if (o.typed) c.type(o.typed)
   while (bench.time < (o.seconds ?? 10)) {
     c.run(0.001)

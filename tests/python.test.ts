@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { Goals } from '../src/sim/bench.ts'
 import { python } from './simulate.ts'
 
 const uno = { board: 'boards/uno', parts: [] }
@@ -92,4 +93,9 @@ robot.move("left knee", 3)`,
 test('Luma-1 stops where it should', { timeout: 60_000 }, async () => {
   const r = await python(luma, 'from island import *\nrobot.walk(0.5)', { seconds: 30 })
   expect(Math.abs(r.robot!.distance - 0.5)).toBeLessThan(0.06)
+})
+test('a goal hears words that arrive letter by letter, as from an Arduino', () => {
+  const goals = new Goals([{ says: 'Round 5' }], () => false)
+  for (const letter of 'Round 4\r\nround 5') goals.hear(letter)
+  expect(goals.done).toEqual([true])
 })

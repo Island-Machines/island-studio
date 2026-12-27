@@ -188,6 +188,7 @@ export class Bench {
 export class Goals {
   readonly done: boolean[]
   private list: Goal[]
+  private heard = ''
   constructor(list: Goal[], uses: (block: string) => boolean) {
     this.list = list
     this.done = list.map((g) => 'uses' in g && uses(g.uses))
@@ -203,8 +204,14 @@ export class Goals {
     })
   }
   hear(text: string) {
+    // An Arduino talks letter by letter, so the last letters still count.
+    const heard = this.heard + text.toLowerCase()
+    let longest = 1
     this.list.forEach((g, k) => {
-      if ('says' in g) this.done[k] ||= text.toLowerCase().includes(g.says.toLowerCase())
+      if (!('says' in g)) return
+      this.done[k] ||= heard.includes(g.says.toLowerCase())
+      longest = Math.max(longest, g.says.length)
     })
+    this.heard = heard.slice(-longest)
   }
 }
