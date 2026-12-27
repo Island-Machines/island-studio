@@ -146,6 +146,8 @@ export interface Api {
   typeOnComputer(text: string): void
   stopComputer(): void
   emergencyStop(id: string, password?: string): void
+  /** A program that is still on its way to a board or computer will not start there. */
+  cancelStart(): void
 }
 export interface Events {
   /** Words from a tool that works for a while, such as an installer */

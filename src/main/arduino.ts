@@ -310,10 +310,10 @@ export class Arduino {
       ram: part('data'),
     }
   }
-  async upload(s: Sketch, port: string): Promise<Build & { needs?: { core: string } }> {
+  async upload(s: Sketch, port: string, stop?: AbortSignal): Promise<Build & { needs?: { core: string } }> {
     this.closeMonitor()
     const built = await this.compile(s)
-    if (!built.ok) return built
+    if (!built.ok || stop?.aborted) return built
     this.work(`Uploading to ${port}`)
     const before = new Set(this.plugged.keys())
     const send = (fqbn: string) =>
@@ -321,7 +321,7 @@ export class Arduino {
     const nano = s.board.fqbn === 'arduino:avr:nano'
     const old = 'arduino:avr:nano:cpu=atmega328old'
     let r = await send(nano && this.oldNanos.has(port) ? old : s.board.fqbn)
-    if (r.code && nano && silent.test(r.err + r.out)) {
+    if (r.code && nano && !stop?.aborted && silent.test(r.err + r.out)) {
       this.work('Trying again for a Nano with the old bootloader')
       const other = this.oldNanos.has(port) ? s.board.fqbn : old
       r = await send(other)

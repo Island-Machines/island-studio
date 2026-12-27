@@ -1,7 +1,7 @@
 // The first day of a beginner, in the real window. Build first: npm run build
 import assert from 'node:assert/strict'
 import { computer, until } from '../robot/server.ts'
-import { plug, pull } from './board.mjs'
+import { compiles, free, hold, plug, pull } from './board.mjs'
 import { project, studio } from './start.mjs'
 
 const running = '.stop[data-live]'
@@ -75,12 +75,16 @@ await studio(async (page) => {
   await page.dblclick('.stop')
   await idle(page)
   await target('Arduino Uno')
-  // Stop while the program is still on its way. How far it came is a matter of time, and so is the next address.
+  // Stop while the program is still being compiled: it never reaches the board. Only the empty one does.
+  hold()
   await page.click('.run')
+  await until(compiles)
   await page.click('.stop')
+  await page.evaluate(() => window.island.call('info')) // the answer comes after Stop was heard
+  free()
   await idle(page)
   await page.click('.run')
-  await text(page, 'Hello from COM')
+  await text(page, 'Hello from COM6')
   // A board keeps its program without Studio. So another project may open, and hears nothing of it.
   await open(page, 'Ask')
   await page.waitForTimeout(300)
@@ -88,9 +92,9 @@ await studio(async (page) => {
   await open(page, 'Real')
   await page.click('text=Run programs on it')
   await page.click('.run')
-  await text(page, 'Hello from COM')
+  await text(page, 'Hello from COM7')
   pull()
-  await page.waitForSelector('text=/The board on COM\\d was unplugged/')
+  await page.waitForSelector('text=The board on COM7 was unplugged')
   await target('Simulator')
 
   // A robot in the network walks until somebody stops it. So its Stop button is on every screen, and its project stays.

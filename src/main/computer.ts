@@ -159,6 +159,10 @@ export class Computer {
       this.close()
       throw new Error(`The program could not be copied. ${sent.err.trim().split('\n').at(-1) ?? ''}`.trim())
     }
+    if (this.asked) {
+      this.close()
+      return hear.ended({})
+    }
     const kind = /^[a-z0-9-]*$/.test(robot) ? robot : ''
     await new Promise<void>((done, fail) =>
       c.exec(`ISLAND_ROBOT=${kind} python3 -u ~/${FOLDER}/run.py`, (e, ch) => {

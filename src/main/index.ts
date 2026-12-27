@@ -178,6 +178,8 @@ const arduino = new Arduino(
   (line) => send('work', line),
 )
 const computer = new Computer()
+/** The program that is on its way to a board or computer. Stop cancels it. */
+let start = new AbortController()
 /** Runs a job that needs a board package, and installs the package first when it is missing. */
 async function withCore(s: Sketch, job: () => ReturnType<Arduino['compile']>) {
   const first = await job()
@@ -321,7 +323,10 @@ const api: {
     return path && basename(path, '.zip')
   },
   compile: (s) => withCore(s, () => arduino.compile(s)),
-  upload: (s, port) => withCore(s, () => arduino.upload(s, port)),
+  upload(s, port) {
+    const { signal } = (start = new AbortController())
+    return withCore(s, () => arduino.upload(s, port, signal))
+  },
   watchPorts: () => arduino.watchPorts((now) => send('plugged', now)),
   openMonitor: (port, fqbn, speed) =>
     arduino.openMonitor(
@@ -373,9 +378,12 @@ const api: {
     return info().settings
   },
   testComputer: async (id, password) => computer.test(...(await target(id, password))),
-  runOnComputer: async (id, robot, files, password) =>
-    computer.run(
-      ...(await target(id, password)),
+  async runOnComputer(id, robot, files, password) {
+    const { signal } = (start = new AbortController())
+    const to = await target(id, password)
+    if (signal.aborted) return send('ended', {})
+    await computer.run(
+      ...to,
       robot,
       {
         ...Object.fromEntries(Object.entries(files).map(([n, t]) => [n, new TextEncoder().encode(t)])),
@@ -386,10 +394,15 @@ const api: {
         ended: (why) => send('ended', why),
         here: async () => window!.webContents.executeJavaScript('0'),
       },
-    ),
+    )
+  },
   typeOnComputer: (text) => computer.type(text),
   stopComputer: () => computer.stop(),
   emergencyStop: async (id, password) => computer.emergency(...(await target(id, password))),
+  cancelStart() {
+    start.abort()
+    computer.stop()
+  },
 }
 
 // ---- the window's own web server

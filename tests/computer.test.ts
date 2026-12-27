@@ -208,9 +208,9 @@ led.dim(50)`)
         )
       })
 
-      test('stands still when Stop came before the program did', async ({ luma }) => {
-        const r = await luma.run('robot.go(0.2)\nwait(60)', undefined, (c) => c.stop())
-        expect(r.end).toEqual({})
+      test('starts nothing when Stop came before the program did', async ({ luma }) => {
+        const r = await luma.run('say("Off I go")\nrobot.go(0.2)\nwait(60)', undefined, (c) => c.stop())
+        expect(r).toEqual({ text: '', end: {} })
         expect(luma.read('diary.txt')).not.toContain('walks')
       })
       test('stands soon after Stop, also when the program refuses to end', async ({ luma }) => {

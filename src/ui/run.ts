@@ -106,14 +106,14 @@ export async function run() {
     if (kind === 'port') {
       const sketch = sketchOf(program?.code)
       if (!sketch) return
-      if (!(await tools())) return set({ phase: 'idle', work: '' })
-      if (cancelled()) return await halt()
+      if (!(await tools()) || cancelled()) return set({ phase: 'idle', work: '' })
       const built = await call('upload', sketch, address)
-      if (built.ok) set({ target: `port:${built.port}` })
-      if (cancelled()) return await halt()
+      if (built.port) set({ target: `port:${built.port}` })
+      if (cancelled()) return
       if (!built.ok) return complain(place(built.problems))
       const speed = speedOf(program ? undefined : files['main.ino'])
       await call('openMonitor', built.port!, sketch.board.fqbn, speed)
+      if (cancelled()) return
       set({ phase: 'running', work: `Running on ${board.name}`, problems: place(built.problems) })
     } else {
       const computer = s.info!.settings.computers.find((c) => c.id === address)
@@ -137,6 +137,9 @@ export async function run() {
     const { phase } = get()
     if (phase === 'stopping' || (phase === 'starting' && !cancelled()))
       complain([{ message: e instanceof Error ? e.message : String(e) }])
+  } finally {
+    // However far it came until Stop, the board runs a program now: this one, or the one from before.
+    if (cancelled() && s.target.startsWith('port:')) await halt()
   }
 }
 
@@ -156,14 +159,15 @@ export async function stop() {
     return reset()
   }
   set({ phase: 'stopping', work: 'Stopping' })
-  // While it is still starting, `run` sees that it was cancelled, and halts whatever runs by then.
+  // While it is still starting, `run` sees that it was cancelled, and halts whatever runs in the end.
   if (phase !== 'starting') await halt()
+  else await attempt(() => call('cancelStart'))
 }
 /** Ends the program on a real board or computer. */
 async function halt() {
   const { target } = get()
   if (target.startsWith('pc:')) return void (await attempt(() => call('stopComputer')))
-  set({ work: 'Stopping: an empty program is on its way' })
+  set({ phase: 'stopping', work: 'Stopping: an empty program is on its way' })
   const board = boardOf()?.arduino
   const sketch = board && { board, files: { 'main.ino': EMPTY }, libraries: [] }
   await attempt(() => call('closeMonitor'))

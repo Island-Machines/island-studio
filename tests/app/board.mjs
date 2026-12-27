@@ -1,14 +1,16 @@
 // A stand-in for arduino-cli with an Arduino Uno that can be plugged in and out. It needs no hardware and no internet.
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 
 const folder = mkdtempSync(join(tmpdir(), 'studio-board-'))
 /** Holds the address of the board while it is plugged in */
 const cable = join(folder, 'cable')
+/** Keeps the compiler busy as long as it is there */
+const held = join(folder, 'held')
 const tool = `#!${process.execPath}
 const { existsSync, readFileSync, writeFileSync } = require('node:fs')
-const [cable, core] = ${JSON.stringify([cable, join(folder, 'core')])}
+const [cable, held, core] = ${JSON.stringify([cable, held, join(folder, 'core')])}
 const [job, what] = process.argv.slice(2)
 const say = (o) => console.log(JSON.stringify(o, null, 2))
 const board = () => (existsSync(cable) ? readFileSync(cable, 'utf8') : '')
@@ -20,7 +22,11 @@ if (job === 'version') say({ VersionString: '1.0.0' })
 if (job === 'core' && what === 'install') writeFileSync(core, '')
 if (job === 'core' && what === 'list')
   say({ platforms: existsSync(core) ? [{ id: 'arduino:avr', installed_version: '1.0.0' }] : [] })
-if (job === 'compile') say({ success: true })
+if (job === 'compile') {
+  if (existsSync(held)) writeFileSync(held, 'at work')
+  while (existsSync(held)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+  say({ success: true })
+}
 // After every upload the board is at another address, as some boards with USB in their chip are.
 if (job === 'upload') {
   const next = 'COM' + (Number(board().slice(3)) + 1)
@@ -50,3 +56,6 @@ process.on('exit', () => rmSync(folder, { recursive: true, force: true }))
 
 export const plug = (address) => writeFileSync(cable, address)
 export const pull = () => rmSync(cable)
+export const hold = () => writeFileSync(held, '')
+export const compiles = () => readFileSync(held, 'utf8') === 'at work'
+export const free = () => rmSync(held)

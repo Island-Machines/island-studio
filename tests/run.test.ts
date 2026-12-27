@@ -1,12 +1,15 @@
 // Run and Stop when things take their time. The other side answers when the test says so.
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Info, Open, Sketch } from '../src/shared/api.ts'
-import { all } from './helpers.ts'
+import { all, program } from './helpers.ts'
 
 let answer: (value: unknown) => void
+let refuse: (why: Error) => void
 let changed: Open
-let slow = false // the way to the board takes until the test answers
+let slow = '' // this step takes until the test answers
 const EMPTY = 'void setup() {}\nvoid loop() {}\n'
+const lab = { id: 'lab', name: 'Luma', host: '10.0.0.2', port: 22, user: 'ada', saved: true }
+const info = { settings: { computers: [lab] } } as Info
 const asked: string[] = []
 const sent: string[] = [] // the programs for the board
 vi.stubGlobal('window', {
@@ -17,8 +20,8 @@ vi.stubGlobal('window', {
       if (name === 'upload') sent.push(sketch!.files['main.ino'])
       if (name === 'arduino') return Promise.resolve({ version: '1' })
       if (name === 'openProject') return Promise.resolve(changed)
-      return ['compile', 'installCore', 'emergencyStop'].includes(name) || (name === 'upload' && slow)
-        ? new Promise((done) => (answer = done))
+      return ['compile', 'installCore', 'emergencyStop', slow].includes(name)
+        ? new Promise((done, no) => ((answer = done), (refuse = no)))
         : Promise.resolve({ ok: true, problems: [], port: 'COM1' })
     },
   },
@@ -52,16 +55,45 @@ test('Stop right after Run ends what the board did before', async () => {
   expect(sent).toEqual([EMPTY])
   expect(get().phase).toBe('idle')
 })
-test('Stop ends what the board does, also when the new program has a mistake', async () => {
-  slow = true
+test('Stop right after Run ends what the board did before, also when a block has a mistake', async () => {
+  const open = get().open!
+  const files = { 'program.blocks.json': JSON.stringify(program([{ type: 'other/thing', id: 'x' }])) }
+  set({ open: { ...open, project: { ...open.project, mode: 'blocks' }, files } })
   const done = run()
-  await vi.waitFor(() => expect(sent).toHaveLength(1))
-  slow = false
-  const stopped = stop()
-  answer({ ok: false, problems: [{ message: 'A mistake' }] })
-  await Promise.all([done, stopped])
-  expect(sent).toEqual(['', EMPTY])
+  await stop()
+  await done
+  expect(get().problems).toHaveLength(1)
+  expect(sent).toEqual([EMPTY])
   expect(get().phase).toBe('idle')
+})
+test.for([
+  ['is still being compiled', 'upload', () => answer({ ok: true, problems: [] })], // it never leaves, so no address
+  ['has a mistake', 'upload', () => answer({ ok: false, problems: [{ message: 'A mistake' }] })],
+  ['needs a library and there is no internet', 'upload', () => refuse(new Error('No internet'))],
+  ['has just arrived', 'openMonitor', () => answer(undefined)],
+] as const)('Stop ends what the board does, also when the new program %s', async ([, step, goOn]) => {
+  slow = step
+  const done = run()
+  await vi.waitFor(() => expect(asked).toContain(step))
+  slow = ''
+  const stopped = stop()
+  goOn()
+  await Promise.all([done, stopped])
+  expect(asked).toContain('cancelStart')
+  expect(sent).toEqual(['', EMPTY])
+  expect(get()).toMatchObject({ phase: 'idle', target: 'port:COM1' })
+})
+test('Stop counts while Studio still connects to a computer', async () => {
+  set({ info, target: 'pc:lab' })
+  slow = 'runOnComputer'
+  const done = run()
+  await vi.waitFor(() => expect(asked).toContain('runOnComputer'))
+  slow = ''
+  await stop()
+  expect(asked.at(-1)).toBe('cancelStart')
+  answer(undefined)
+  await done
+  expect(get().phase).toBe('stopping') // until it hears that the program has ended
 })
 test('Stop ends the waiting for the compiler', async () => {
   const done = check()
@@ -95,8 +127,7 @@ test('Home opens a project as it is on the disk now, but leaves a program that r
 })
 test('the emergency stop ends the program at once, and does not keep quiet while it is on its way', async () => {
   vi.useFakeTimers()
-  const lab = { id: 'lab', name: 'Luma', host: '10.0.0.2', port: 22, user: 'ada', saved: true }
-  set({ info: { settings: { computers: [lab] } } as Info, target: 'pc:lab', phase: 'running' })
+  set({ info, target: 'pc:lab', phase: 'running' })
   void emergency()
   await vi.waitFor(() => expect(asked).toEqual(expect.arrayContaining(['emergencyStop', 'stopComputer'])))
   expect(get().notes.at(-1)!.text).toBe('The emergency stop is on its way.')

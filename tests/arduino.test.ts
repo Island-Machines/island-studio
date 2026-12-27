@@ -199,6 +199,20 @@ test('without the tools, Studio knows that it cannot find any board', async () =
   expect(now).toEqual({ ports: [], cores: undefined })
 })
 
+// A Nano may have an old bootloader. So Studio sends a second time when the first attempt gets no answer.
+test.for([
+  ['compile', ['core', 'compile']],
+  ['upload', ['core', 'compile', 'upload']],
+] as const)('a program that is stopped during %s goes no further', async ([step, jobs]) => {
+  const stop = new AbortController()
+  cli = (a) => {
+    if (a[0] === step) stop.abort()
+    return a[0] === 'upload' ? { code: 1, err: 'programmer is not responding' } : ready(a)
+  }
+  await make().upload(sketch('arduino:avr:nano', ''), 'COM1', stop.signal)
+  expect(asked.map((a) => a.split(' ')[0])).toEqual(jobs)
+})
+
 test('a board that comes back at another address is found again', async () => {
   const arduino = make()
   cli = ready
