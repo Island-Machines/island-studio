@@ -1,10 +1,10 @@
 // The Arduino tools, with a stand-in for arduino-cli that needs no board and no internet.
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterAll, beforeEach, expect, test, vi } from 'vitest'
 import { Arduino, explain, hint } from '../src/main/arduino.ts'
 import type { Plugged } from '../src/shared/api.ts'
 
@@ -35,6 +35,7 @@ vi.mock('node:child_process', () => ({
 }))
 
 const folder = mkdtempSync(join(tmpdir(), 'studio-arduino-'))
+afterAll(() => rmSync(folder, { recursive: true, force: true }))
 const exe = join(folder, 'arduino-cli')
 writeFileSync(exe, '')
 const make = () =>

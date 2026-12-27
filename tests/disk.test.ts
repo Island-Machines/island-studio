@@ -3,12 +3,13 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
-import { beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test } from 'vitest'
 import * as disk from '../src/main/disk.ts'
 import { emptyPack } from '../src/shared/make.ts'
 
 let root: string
 beforeEach(() => void (root = mkdtempSync(join(tmpdir(), 'studio-disk-'))))
+afterEach(() => rmSync(root, { recursive: true, force: true }))
 const project = { name: 'Robot', board: 'boards/uno', mode: 'code' as const, parts: [], packs: {} }
 const code = { 'main.ino': 'void setup() {}\nvoid loop() {}\n', 'lib/arm.h': '#pragma once\n' }
 
