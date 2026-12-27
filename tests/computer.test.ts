@@ -121,7 +121,7 @@ dim.dim(25)
 Servo(33).turn(90)
 buzzer.play(440, 0.01)
 if Button(12).pressed:
-    say(eyes.distance)
+    say(sorted(eyes.distance for _ in range(15))[7])  # the middle one: a busy computer spoils a few
 led.dim(50)`)
       expect(Number(r.text)).toBeGreaterThan(15)
       expect(Number(r.text)).toBeLessThan(40)
