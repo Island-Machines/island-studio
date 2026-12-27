@@ -106,11 +106,12 @@ export async function run() {
     if (kind === 'port') {
       const sketch = sketchOf(program?.code)
       if (!sketch) return
-      if (!(await tools()) || cancelled()) return set({ phase: 'idle', work: '' })
-      const built = await call('upload', sketch, address)
-      if (!built.ok) return complain(place(built.problems))
-      set({ target: `port:${built.port}` })
+      if (!(await tools())) return set({ phase: 'idle', work: '' })
       if (cancelled()) return await halt()
+      const built = await call('upload', sketch, address)
+      if (built.ok) set({ target: `port:${built.port}` })
+      if (cancelled()) return await halt()
+      if (!built.ok) return complain(place(built.problems))
       const speed = speedOf(program ? undefined : files['main.ino'])
       await call('openMonitor', built.port!, sketch.board.fqbn, speed)
       set({ phase: 'running', work: `Running on ${board.name}`, problems: place(built.problems) })
@@ -155,7 +156,7 @@ export async function stop() {
     return reset()
   }
   set({ phase: 'stopping', work: 'Stopping' })
-  // While it is still starting, `run` sees that it was cancelled, and stops what it has just started.
+  // While it is still starting, `run` sees that it was cancelled, and halts whatever runs by then.
   if (phase !== 'starting') await halt()
 }
 /** Ends the program on a real board or computer. */

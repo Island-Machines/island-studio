@@ -75,12 +75,12 @@ await studio(async (page) => {
   await page.dblclick('.stop')
   await idle(page)
   await target('Arduino Uno')
-  // Stop while the program is still on its way: it arrives, and the empty one follows.
+  // Stop while the program is still on its way. How far it came is a matter of time, and so is the next address.
   await page.click('.run')
   await page.click('.stop')
   await idle(page)
   await page.click('.run')
-  await text(page, 'Hello from COM7')
+  await text(page, 'Hello from COM')
   // A board keeps its program without Studio. So another project may open, and hears nothing of it.
   await open(page, 'Ask')
   await page.waitForTimeout(300)
@@ -88,9 +88,9 @@ await studio(async (page) => {
   await open(page, 'Real')
   await page.click('text=Run programs on it')
   await page.click('.run')
-  await text(page, 'Hello from COM8')
+  await text(page, 'Hello from COM')
   pull()
-  await page.waitForSelector('text=The board on COM8 was unplugged')
+  await page.waitForSelector('text=/The board on COM\\d was unplugged/')
   await target('Simulator')
 
   // A robot in the network walks until somebody stops it. So its Stop button is on every screen, and its project stays.

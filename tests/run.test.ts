@@ -1,19 +1,23 @@
 // Run and Stop when things take their time. The other side answers when the test says so.
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Info, Open } from '../src/shared/api.ts'
+import type { Info, Open, Sketch } from '../src/shared/api.ts'
 import { all } from './helpers.ts'
 
 let answer: (value: unknown) => void
 let changed: Open
+let slow = false // the way to the board takes until the test answers
+const EMPTY = 'void setup() {}\nvoid loop() {}\n'
 const asked: string[] = []
+const sent: string[] = [] // the programs for the board
 vi.stubGlobal('window', {
   island: {
     on() {},
-    call: (name: string) => {
+    call: (name: string, sketch?: Sketch) => {
       asked.push(name)
+      if (name === 'upload') sent.push(sketch!.files['main.ino'])
       if (name === 'arduino') return Promise.resolve({ version: '1' })
       if (name === 'openProject') return Promise.resolve(changed)
-      return ['compile', 'installCore', 'emergencyStop'].includes(name)
+      return ['compile', 'installCore', 'emergencyStop'].includes(name) || (name === 'upload' && slow)
         ? new Promise((done) => (answer = done))
         : Promise.resolve({ ok: true, problems: [], port: 'COM1' })
     },
@@ -26,11 +30,11 @@ vi.stubGlobal(
     terminate() {}
   },
 )
-const { check, emergency, prepare, stop } = await import('../src/ui/run.ts')
+const { check, emergency, prepare, run, stop } = await import('../src/ui/run.ts')
 const { openProject } = await import('../src/ui/projects.ts')
 const { get, set } = await import('../src/ui/store.ts')
 beforeEach(() => {
-  asked.length = 0
+  asked.length = sent.length = 0
   const project = { format: 1, name: 'x', board: 'boards/uno', mode: 'code', parts: [], packs: {} } as const
   set({
     all,
@@ -41,6 +45,24 @@ beforeEach(() => {
   })
 })
 
+test('Stop right after Run ends what the board did before', async () => {
+  const done = run()
+  await stop()
+  await done
+  expect(sent).toEqual([EMPTY])
+  expect(get().phase).toBe('idle')
+})
+test('Stop ends what the board does, also when the new program has a mistake', async () => {
+  slow = true
+  const done = run()
+  await vi.waitFor(() => expect(sent).toHaveLength(1))
+  slow = false
+  const stopped = stop()
+  answer({ ok: false, problems: [{ message: 'A mistake' }] })
+  await Promise.all([done, stopped])
+  expect(sent).toEqual(['', EMPTY])
+  expect(get().phase).toBe('idle')
+})
 test('Stop ends the waiting for the compiler', async () => {
   const done = check()
   await vi.waitFor(() => expect(asked).toContain('compile'))
