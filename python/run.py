@@ -3,6 +3,7 @@
 Studio keeps this script company over the network. When Studio asks for a stop, or falls silent for five seconds,
 the program ends, a walking robot plants its feet, and every pin goes off."""
 
+import contextlib
 import json
 import os
 import queue
@@ -34,7 +35,8 @@ def main():
                     if end:
                         end()
                 except Exception as e:  # the next thing must still be switched off
-                    print(e, file=sys.stderr)
+                    with contextlib.suppress(OSError):  # also when the connection is gone, and nobody hears this
+                        print(e, file=sys.stderr)
 
     def stop():
         if hasattr(signal, "pthread_kill"):

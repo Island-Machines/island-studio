@@ -34,6 +34,7 @@ const robotServer = (env: NodeJS.ProcessEnv) =>
           ch.pipe(p.stdin).on('error', () => {})
           p.stdout.pipe(ch, { end: false })
           p.stderr.pipe(ch.stderr, { end: false })
+          ch.on('close', () => (p.stdout.destroy(), p.stderr.destroy())) // nobody listens any more
           p.on('close', (code) => {
             ch.exit(code ?? 1)
             ch.end()

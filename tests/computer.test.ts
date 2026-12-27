@@ -156,6 +156,22 @@ led.dim(50)`)
       expect(read('pins.txt')).toMatch(/\n7 0\nthe end\n$/)
     })
 
+    test.for([
+      ['talks', 'while True:\n    say("still here")\n    wait(0.05)'],
+      ['waits', 'wait(60)'],
+      [
+        'cannot reach its robot',
+        'import sys, types\nsys.modules["island._luma"] = types.SimpleNamespace(last_halt=lambda: 1 / 0)\nwait(60)',
+      ],
+    ])(
+      'leaves no pin on when the connection breaks and the program %s',
+      async ([, code], { jetson: { run, read } }) => {
+        void run(`led = LED(7)\nled.on()\nsay("on")\n${code}`, (c) => c['client']?.destroy())
+        await until(() => read('pins.txt').includes('the end'), 8)
+        expect(read('pins.txt')).toMatch(/\n7 0\nthe end\n$/)
+      },
+    )
+
     describe('Luma-1', () => {
       /** Waits until the robot has nothing left to do. A walk that nobody ends takes twice as long. */
       const rests = (l: Place) => until(() => l.state().state === 'ready' && l.state().phase === 'stand', 15)
