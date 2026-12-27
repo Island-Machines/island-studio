@@ -1,6 +1,6 @@
 // Run and Stop when things take their time. The other side answers when the test says so.
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Open } from '../src/shared/api.ts'
+import type { Info, Open } from '../src/shared/api.ts'
 import { all } from './helpers.ts'
 
 let answer: (value: unknown) => void
@@ -13,7 +13,7 @@ vi.stubGlobal('window', {
       asked.push(name)
       if (name === 'arduino') return Promise.resolve({ version: '1' })
       if (name === 'openProject') return Promise.resolve(changed)
-      return ['compile', 'installCore'].includes(name)
+      return ['compile', 'installCore', 'emergencyStop'].includes(name)
         ? new Promise((done) => (answer = done))
         : Promise.resolve({ ok: true, problems: [], port: 'COM1' })
     },
@@ -26,7 +26,7 @@ vi.stubGlobal(
     terminate() {}
   },
 )
-const { check, prepare, stop } = await import('../src/ui/run.ts')
+const { check, emergency, prepare, stop } = await import('../src/ui/run.ts')
 const { openProject } = await import('../src/ui/projects.ts')
 const { get, set } = await import('../src/ui/store.ts')
 beforeEach(() => {
@@ -70,4 +70,14 @@ test('Home opens a project as it is on the disk now, but leaves a program that r
   await openProject('/x')
   expect(get().open!.files['main.ino']).toBe('// from another editor')
   expect(get().phase).toBe('running')
+})
+test('the emergency stop ends the program at once, and does not keep quiet while it is on its way', async () => {
+  vi.useFakeTimers()
+  const lab = { id: 'lab', name: 'Luma', host: '10.0.0.2', port: 22, user: 'ada', saved: true }
+  set({ info: { settings: { computers: [lab] } } as Info, target: 'pc:lab', phase: 'running' })
+  void emergency()
+  await vi.waitFor(() => expect(asked).toEqual(expect.arrayContaining(['emergencyStop', 'stopComputer'])))
+  expect(get().notes.at(-1)!.text).toBe('The emergency stop is on its way.')
+  vi.advanceTimersByTime(3000)
+  expect(get().notes.at(-1)!.text).toBe('Luma-1 has not answered yet. Use the switch at the robot.')
 })

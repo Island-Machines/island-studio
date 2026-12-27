@@ -201,11 +201,18 @@ export async function emergency() {
   const id = get().target.slice('pc:'.length)
   const word = await password(id)
   if (word === undefined) return
+  note('The emergency stop is on its way.')
+  const silence = setTimeout(
+    () => note('Luma-1 has not answered yet. Use the switch at the robot.', { bad: true }),
+    3000,
+  )
+  // The connection of the program is open already. So the robot stands soon, also when the new one takes long.
+  if (['starting', 'running'].includes(get().phase)) void stop()
   await attempt(async () => {
     await call('emergencyStop', id, word)
     note('Luma-1 folds down slowly, then its motors go off.')
   })
-  if (['starting', 'running'].includes(get().phase)) await stop()
+  clearTimeout(silence)
 }
 
 // ---- the program as Arduino wants it

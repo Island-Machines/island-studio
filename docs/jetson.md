@@ -60,10 +60,10 @@ A program can let the real robot walk and turn. Its arms move only in the simula
 2. Let it stand, at the robot: `python3 -m movement stand`
 3. In Studio, choose the robot next to **Stop** and press **Run**. Before its first walk Luma-1 changes over to the stand it walks from and checks its feet, so it sets off after about eight seconds. Before every later walk it takes about four.
 
-| Button             | What the robot does                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Stop**           | Ends the program. The robot finishes its step, puts both feet down and stands                                          |
-| **Emergency stop** | Folds the robot down slowly, then its motors go off. It has its own connection, so it also works while a program hangs |
+| Button             | What the robot does                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stop**           | Ends the program. The robot finishes its step, puts both feet down and stands                                                                |
+| **Emergency stop** | Ends the program, folds the robot down slowly and switches its motors off. It has its own connection, so it also works while a program hangs |
 
 While a program runs on the robot, both buttons stay at the top of every screen in Studio. Another project opens only after **Stop**.
 
