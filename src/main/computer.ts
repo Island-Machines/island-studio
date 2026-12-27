@@ -32,15 +32,23 @@ for name,data in json.load(sys.stdin).items():
 print("ready",sys.version.split()[0])`
 
 // Finds the movement program where island/_luma.py finds it. A second stop would release the motors at once, and the
-// robot would drop. So none is sent while it folds, and this order takes until the robot has told that it does.
-const FOLD = `python3 -c '
+// robot would drop. So none is sent while it folds, and this order takes until the robot has told that it does (0) or
+// that its motors are off (2). A fold without any news of it takes 9.5 seconds.
+const FOLD = `folds() { python3 -c '
 import json,os,sys,time
-s=json.load(open(os.environ.get("ISLAND_LUMA_STATE","/dev/shm/luma_walk.json")))
-sys.exit(not(s["running"] and s["phase"] in ("freeze","fold","rest") and time.time()-s["time"]<5))' 2>/dev/null && exit 0
+end=time.monotonic()+float(sys.argv[1])
+while 1:
+    s=json.load(open(os.environ.get("ISLAND_LUMA_STATE","/dev/shm/luma_walk.json")))
+    if not s["running"]: sys.exit(2)
+    if s["phase"] in ("freeze","fold","rest") and time.time()-s["time"]<5: break
+    if time.monotonic()>end: sys.exit(1)
+    time.sleep(.05)' $1 2>/dev/null; }
+folds 0 && exit 0
 for d in "$ISLAND_MOVEMENT" ~/*/movement; do
   [ -f "$d/__main__.py" ] || continue
-  cd "$d/.." && python3 -m movement stop; code=$?
-  sleep 0.5; exit $code
+  cd "$d/.." && python3 -m movement stop || exit
+  folds 10; [ $? != 1 ] && exit 0
+  echo "Luma-1 does not say that it folds down." >&2; exit 1
 done
 echo "Its movement program is not on this computer." >&2; exit 3`
 

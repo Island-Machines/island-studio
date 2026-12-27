@@ -6,7 +6,8 @@ real ones, but it is just as hard to talk to:
   just after its news, so these are old when it counts.
 - Its first walk makes it change over from that stand. Meanwhile it is deaf to every other order.
 - Before each walk it checks how it stands. A halt ends only a walk that has begun, not one that is still to come.
-- A stop folds it slowly. A second stop releases the motors at once, and it drops."""
+- A stop folds it slowly. A second stop releases the motors at once, and it drops. It tells about the first one a
+  second late, which is worse than the real one."""
 
 import json
 import os
@@ -19,7 +20,7 @@ STATE, ORDER, DIARY, PID = (os.path.expanduser(f"~/{n}") for n in ("state.json",
 
 
 def service():
-    state, phase, plan, change, event, stops = "held", "pose", None, float("inf"), "holding", 0
+    state, phase, plan, change, event, stops, silent = "held", "pose", None, float("inf"), "holding", 0, 0
 
     def note(*words):
         with open(DIARY, "a") as f:
@@ -31,8 +32,9 @@ def service():
         os.replace(STATE + ".tmp", STATE)
 
     def stop(*_):
-        nonlocal stops
+        nonlocal stops, silent
         stops += 1
+        silent = time.time() + 1
         if stops > 1:
             note("drops")
             tell(running=False)
@@ -68,7 +70,7 @@ def service():
             else:
                 state, phase, change, event = "ready", "walk", now + plan[1] + 0.3, ["walking", plan]
                 note("walks", *plan)
-        if tick % 10 == 0:
+        if tick % 10 == 0 and now > silent:
             tell()
         time.sleep(0.02)
 

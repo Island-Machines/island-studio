@@ -233,16 +233,25 @@ led.dim(50)`)
       test('folds slowly at an emergency stop, however often it is pressed', async ({ luma }) => {
         const button = new Computer()
         const press = () => button.emergency(luma.target(), () => {})
-        const r = await luma.run(go + 'wait(60)', async (c) => {
+        const pressing = async (c: Computer) => {
           await until(() => luma.state().phase === 'walk')
+          c.stop() // the button in the window does this too
           await Promise.all([press(), press(), press()])
-          await press()
-          c.stop()
-        })
+          await press().catch(() => {}) // on a slow computer it is down by now
+        }
+        let pressed: Promise<void> | undefined
+        const r = await luma.run(go + 'wait(60)', (c) => (pressed ??= pressing(c)))
         expect(r.end).toEqual({})
+        await pressed
         await until(() => !luma.state().running)
-        expect(luma.read('diary.txt')).toMatch(/^walks 0.2 30.0 -?0.0\nfolds\n$/)
+        expect(luma.read('diary.txt')).toMatch(/^walks 0.2 30.0 -?0.0\n(stands\n)?folds\n$/)
         await expect(press()).rejects.toThrow('Use the switch at the robot.')
+      })
+
+      test('says so when an emergency stop has no effect', async ({ luma }) => {
+        process.kill(Number(luma.read('robot.pid')), 'SIGSTOP') // it hangs
+        const pressed = new Computer().emergency(luma.target(), () => {})
+        await expect(pressed).rejects.toThrow('Use the switch at the robot.')
       })
     })
   },

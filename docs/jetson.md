@@ -74,6 +74,7 @@ What Studio does for safety:
 - It sends only the named movements a person could type at the robot: walk, halt and stop. It never moves a single motor.
 - It refuses to walk when the robot does not stand, when movement is not allowed, or for more than 30 seconds at once.
 - When a program ends in the middle of a walk, or the connection breaks, the robot plants its feet and stands. If it had not set off yet, it takes one small step on the spot instead of the walk.
+- After an **Emergency stop** it waits until the robot says that it folds down. If it hears nothing for three seconds, it tells you to use the switch.
 - Press **Emergency stop** as often as you like: Studio sends one stop, and Luma-1 folds slowly. Do not type `python3 -m movement stop` twice at the robot. The second one releases the motors at once, and the robot drops.
 
 A program that works in the simulator can still make a real robot fall. The floor, the battery and the wear of the joints are different every day.
