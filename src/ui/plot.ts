@@ -6,20 +6,25 @@ export interface Series {
 }
 const MOST = 4000 // points that each value keeps
 
-export class Plot {
+class Plot {
   series: Series[] = []
   /** Goes up with every new value, so that the picture knows when to draw */
   version = 0
   private rest = ''
+  private began = 0
   clear() {
     this.series = []
     this.rest = ''
+    this.began = performance.now()
     this.version++
   }
-  hear(text: string, time: number) {
+  /** Without a time of its own, such as that of the simulator, the clock counts. */
+  hear(text: string, time = (performance.now() - this.began) / 1000) {
     const lines = (this.rest + text).split('\n')
     this.rest = lines.pop()!.slice(-500)
-    for (const line of lines) for (const [name, value] of read(line)) this.add(name, value, time)
+    // A longer line is no row of numbers, and looking through it would take long.
+    for (const line of lines)
+      if (line.length < 500) for (const [name, value] of read(line)) this.add(name, value, time)
   }
   private add(name: string, value: number, time: number) {
     let s = this.series.find((x) => x.name === name)
@@ -54,6 +59,7 @@ export class Plot {
     return [head, ...body].map((r) => r.join(',')).join('\n') + '\n'
   }
 }
+export const plot = new Plot()
 export function read(line: string): [string, number][] {
   const text = line.trim()
   const named = [

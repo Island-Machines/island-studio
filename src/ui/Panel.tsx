@@ -13,29 +13,13 @@ import {
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { goTo } from './BlockEditor.tsx'
 import { Button, Empty, IconButton, Text } from './kit.tsx'
-import { Plot, ticks } from './plot.ts'
+import { plot, ticks } from './plot.ts'
 import { continueInCode } from './projects.ts'
 import { check, type } from './run.ts'
-import { boardOf, get, note, type Panel as Name, set, useStore } from './store.ts'
+import { boardOf, get, hush, note, type Panel as Name, set, useStore } from './store.ts'
 import { useDark } from './theme.ts'
 
 const CodeEditor = lazy(() => import('./CodeEditor.tsx'))
-
-export const plot = new Plot()
-// The plotter reads the console. Time comes from the simulator, or from the clock when a real board speaks.
-let began = 0
-let read = 0
-useStore.subscribe((s, before) => {
-  if (s.console === before.console) return
-  if (!s.console || s.console.length < read) {
-    plot.clear()
-    read = 0
-    began = performance.now()
-  }
-  const now = s.target === 'sim' ? (s.frame?.time ?? 0) : (performance.now() - began) / 1000
-  if (s.console.length > read) plot.hear(s.console.slice(read), now)
-  read = s.console.length
-})
 
 function Console() {
   const text = useStore((s) => s.console)
@@ -342,7 +326,7 @@ export default function Panel() {
                 void navigator.clipboard.writeText(text).then(() => note('Copied.'))
               }}
             />
-            <IconButton icon={IconEraser} label="Empty the console" onClick={() => set({ console: '' })} />
+            <IconButton icon={IconEraser} label="Empty the console" onClick={hush} />
           </>
         )}
         {panel === 'plotter' && (

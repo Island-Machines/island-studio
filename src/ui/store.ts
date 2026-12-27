@@ -12,6 +12,7 @@ import {
 } from '../shared/generate.ts'
 import { startValue } from '../sim/bench.ts'
 import type { Frame, Scene } from '../sim/worker.ts'
+import { plot } from './plot.ts'
 
 export type Screen = 'home' | 'program' | 'learn' | 'addons' | 'settings'
 /** over: the program has ended by itself, and the world still goes on */
@@ -139,6 +140,7 @@ export function blocksOf(o = get().open): Blocks {
 export function show(open: Open) {
   clearTimeout(timer)
   dirty.clear()
+  hush()
   const s = { open, all: get().all }
   set({
     open,
@@ -148,7 +150,6 @@ export function show(open: Open) {
     target: 'sim',
     phase: 'idle',
     work: '',
-    console: '',
     problems: [],
     frame: undefined,
     scene: undefined,
@@ -268,4 +269,27 @@ export function removePart(id: string) {
 }
 export const inputOf = (use: PartUse, s = get()) => s.inputs[use.id] ?? startValue(s.all.parts[use.part])
 
-export const say = (text: string) => set((s) => ({ console: (s.console + text).slice(-200_000) }))
+// ---- what a program says
+const MOST = 200_000 // letters that the console keeps
+let heard = ''
+let showing: ReturnType<typeof setTimeout> | undefined
+/** Hands the words of a program to the plotter and the console. */
+export function say(text: string) {
+  const { target, frame } = get()
+  plot.hear(text, target === 'sim' ? (frame?.time ?? 0) : undefined)
+  heard = (heard + text).slice(-MOST)
+  // A program that never waits talks faster than a window can draw. The window has to stay free for the Stop button.
+  showing ??= setTimeout(() => {
+    showing = undefined
+    set((s) => ({ console: (s.console + heard).slice(-MOST) }))
+    heard = ''
+  }, 50)
+}
+/** Empties the console and the plotter. */
+export function hush() {
+  clearTimeout(showing)
+  showing = undefined
+  heard = ''
+  plot.clear()
+  set({ console: '' })
+}

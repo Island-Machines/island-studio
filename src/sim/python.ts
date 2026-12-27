@@ -220,7 +220,7 @@ export class Host {
   text(text: string) {
     this.goals?.hear(text)
     this.out += text
-    if (this.fast || this.out.length > 8000) this.draw()
+    if (this.fast || performance.now() / 1000 - this.drawn > 1 / 60) this.draw()
   }
 }
 

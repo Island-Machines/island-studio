@@ -3,7 +3,7 @@ import type { Mistake } from '../sim/python.ts'
 import type { Port, Sketch } from '../shared/api.ts'
 import { generate, type Problem, used } from '../shared/generate.ts'
 import { onFrame, play, reset, typeToSim, warm } from './sim.ts'
-import { attempt, blocksOf, boardOf, call, get, note, save, say, set, useStore } from './store.ts'
+import { attempt, blocksOf, boardOf, call, get, hush, note, save, say, set, useStore } from './store.ts'
 
 /** Marks the block that runs now. The block editor puts its own function here. */
 export const light: { block: (id?: string) => void } = { block: () => {} }
@@ -52,11 +52,11 @@ export async function run() {
       { bad: true },
     )
   const { project, files } = s.open
+  hush()
   set({
     phase: 'starting',
     work: 'Starting',
     problems: [],
-    console: '',
     goals: [],
     panel: s.panel === 'problems' || !s.panel ? 'console' : s.panel,
   })
