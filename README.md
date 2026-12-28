@@ -36,12 +36,12 @@ Island Studio is made for the robots of Island Machines. Luma-1 is the first one
 
 ## Install
 
-| Your computer                                           | Download                                                                                                                                             | Then                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Windows 10 or 11                                        | [Island-Studio-win-x64.exe](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-win-x64.exe)                     | Open the file. Studio installs itself and starts    |
-| Mac with an Apple chip (M1, M2 …) and macOS 13 or newer | [Island-Studio-mac-arm64.dmg](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-mac-arm64.dmg)                 | Open the file and drag Studio into **Applications** |
-| Ubuntu or Debian                                        | [Island-Studio-linux-amd64.deb](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-linux-amd64.deb)             | `sudo apt install ./Island-Studio-linux-amd64.deb`  |
-| Another Linux                                           | [Island-Studio-linux-x86_64.AppImage](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-linux-x86_64.AppImage) | Make the file executable and open it                |
+| Your computer                                           | Download                                                                                                                                             | Then                                                         |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Windows 10 or 11                                        | [Island-Studio-win-x64.exe](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-win-x64.exe)                     | Open the file. Studio installs itself and starts             |
+| Mac with an Apple chip (M1, M2 …) and macOS 13 or newer | [Island-Studio-mac-arm64.dmg](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-mac-arm64.dmg)                 | Open the file and drag Studio into **Applications**          |
+| Ubuntu or Debian                                        | [Island-Studio-linux-amd64.deb](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-linux-amd64.deb)             | `sudo apt install ~/Downloads/Island-Studio-linux-amd64.deb` |
+| Another Linux                                           | [Island-Studio-linux-x86_64.AppImage](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-linux-x86_64.AppImage) | Make the file executable and open it                         |
 
 Windows and macOS do not know Studio yet, so they warn you when you open it for the first time. Go on only if you got the file from this page:
 
@@ -71,8 +71,8 @@ Honest answers save you time, so here is what we know about this version:
 
 |                 | State                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Linux           | Built and tested on Ubuntu. Every step of the tutorial that needs no robot was followed in the real window                   |
-| Windows, macOS  | Built and tested by a machine after every change. Nobody has followed the tutorial there yet                                 |
+| Linux           | Installed and tested on Ubuntu. Every step of the tutorial that needs no robot was followed in the real window               |
+| Windows, macOS  | Installed and tested by a machine. Nobody has followed the tutorial there yet                                                |
 | The real Luma-1 | Tested over a real network connection with the robot's own movement program, without motors. Not tried on the real robot yet |
 
 If you try it on one of these, please [tell us how it went](https://github.com/Island-Machines/island-studio/issues).
