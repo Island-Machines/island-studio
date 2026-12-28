@@ -64,6 +64,15 @@ await studio(async (page) => {
     return code.includes('while True:\nfor _ in range(10):\nrobot.walk(0.5)\nrobot.turn')
   })
 
+  // A program that uses an add-on which is not here says so.
+  const gift = { blocks: { blocks: [{ type: 'core/start', next: { block: { type: 'party/cheer' } } }] } }
+  await project(
+    page,
+    { name: 'Gift', mode: 'blocks' },
+    { 'program.blocks.json': JSON.stringify(gift, null, 2) },
+  )
+  await page.waitForSelector('.banner:has-text("This project needs the add-on “party”.")', { timeout: 5000 })
+
   // Luma-1 walks to its first corner and says so. Then Stop stops it.
   await page.click('.rail >> text=Learn')
   await page.click('.list-main:has-text("Luma-1 on patrol")')

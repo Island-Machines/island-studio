@@ -25,7 +25,19 @@ import Panel from '../Panel.tsx'
 import { enter, trash } from '../projects.ts'
 import { aim, emergency, run, stop } from '../run.ts'
 import Stage from '../Stage.tsx'
-import { attempt, call, editFile, get, lessonOf, mainFile, note, save, set, useStore } from '../store.ts'
+import {
+  attempt,
+  call,
+  editFile,
+  get,
+  lessonOf,
+  mainFile,
+  note,
+  packsOf,
+  save,
+  set,
+  useStore,
+} from '../store.ts'
 
 const CodeEditor = lazy(() => import('../CodeEditor.tsx'))
 
@@ -286,7 +298,7 @@ export default function Program() {
   useEffect(() => localStorage.setItem('side', String(side)), [side])
   useEffect(() => localStorage.setItem('low', String(low)), [low])
   if (!open) return null
-  const needs = Object.keys(open.project.packs).filter((id) => !get().all.packs[id])
+  const needs = Object.keys(packsOf(open)).filter((id) => !get().all.packs[id])
   return (
     <div className="program">
       <Toolbar />

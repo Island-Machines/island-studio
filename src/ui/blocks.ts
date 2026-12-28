@@ -168,20 +168,17 @@ export function define(all: Catalog) {
     }
   }
 }
-for (const [type, colour] of [
-  ['procedures_defnoreturn', 'white'],
-  ['procedures_defreturn', 'white'],
-  ['procedures_callnoreturn', 'white'],
-  ['procedures_callreturn', 'white'],
-  ['procedures_ifreturn', 'white'],
-] as const) {
-  const { init } = Blockly.Blocks[type] as { init(this: Blockly.BlockSvg): void }
-  Blockly.Blocks[type].init = function (this: Blockly.BlockSvg) {
+// Blockly's own blocks for "My blocks", with the two in the window behind their gear
+for (const name of 'defnoreturn defreturn callnoreturn callreturn ifreturn mutatorcontainer mutatorarg'.split(
+  ' ',
+)) {
+  const block = Blockly.Blocks[`procedures_${name}`] as { init(this: Blockly.BlockSvg): void }
+  const { init } = block
+  block.init = function () {
     init.call(this)
-    this.addClass?.(`ink-${colour}`)
+    this.addClass?.('ink-white')
   }
 }
-
 /** Stand-ins for blocks whose add-on is gone, so that opening and saving a project never loses anything. */
 export function defineMissing(blocks: Blocks, all: Catalog) {
   const visit = (n: Node | undefined, value: boolean) => {
