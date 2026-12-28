@@ -36,7 +36,7 @@ Everything saves itself. Your projects are ordinary folders in `Island Studio/Pr
 
 ## 2. Let Luma-1 walk
 
-Luma-1 is a humanoid robot, 95 cm tall. In the simulator it keeps its balance with the same trained controller as the real one.
+Luma-1 is a humanoid robot, about one metre tall. In the simulator it keeps its balance with the same trained controller as the real one.
 
 1. On **Home**, press **New project**. Type a name, choose **Blocks** and press **Start**.
 2. A small program is waiting for you. Press **Run**. Luma-1 walks half a metre and waves, and in the program you see which block runs at this moment.

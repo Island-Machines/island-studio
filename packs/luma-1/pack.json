@@ -16,7 +16,7 @@
     {
       "id": "luma-1",
       "name": "Luma-1",
-      "about": "An open-source humanoid robot, 95 cm tall, with 19 motors. Its arms move in the simulator only, for now.",
+      "about": "An open-source humanoid robot, about one metre tall, with 19 motors. Its arms move in the simulator only, for now.",
       "picture": "luma-1.webp",
       "model": "luma-1.xml",
       "visual": "luma-1.glb"

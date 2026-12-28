@@ -25,7 +25,7 @@
 
 ## The robots
 
-Island Studio is made for the robots of Island Machines. Luma-1 is the first one: 95 cm tall, with 19 motors.
+Island Studio is made for the robots of Island Machines. Luma-1 is the first one: about one metre tall, with 19 motors.
 
 | What it can do                             | In the simulator | On the real robot                            |
 | ------------------------------------------ | ---------------- | -------------------------------------------- |

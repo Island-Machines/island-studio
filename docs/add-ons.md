@@ -143,7 +143,7 @@ A world has a place where the robot starts and boxes to walk around, all in metr
 | `turn`  | An angle, for a box that does not stand straight                                                                        |
 | `loose` | `true` for a light box that the robot can push over                                                                     |
 
-Luma-1 is 95 cm tall. A gap of one metre is comfortable for it.
+A gap of one metre is wide enough for Luma-1.
 
 ## Examples and lessons
 
