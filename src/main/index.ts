@@ -158,6 +158,7 @@ const open = (o: ReturnType<typeof disk.open>) => {
   remember(o.path)
   return o
 }
+const unpack = (path: string) => open(disk.unpackProject(new Uint8Array(readFileSync(path)), projects))
 const ask = async (options: Electron.OpenDialogOptions) =>
   (await dialog.showOpenDialog(window!, options)).filePaths[0]
 const askSave = async (name: string, kind: string, extension: string) =>
@@ -216,12 +217,12 @@ const api: {
       filters: [{ name: 'Island Studio project', extensions: ['island', 'json'] }],
     })
     if (!path) return undefined
-    if (path.endsWith('.island'))
-      return open(disk.unpackProject(new Uint8Array(readFileSync(path)), projects))
+    if (path.endsWith('.island')) return unpack(path)
     if (basename(path) !== 'island.json')
       throw new Error('Choose a .island file, or the island.json in the folder of a project.')
     return open(disk.open(resolve(path, '..')))
   },
+  openDropped: unpack,
   openProject: (path) => open(disk.open(mine(path))),
   saveProject: (path, project, files) => disk.save(mine(path), project, files),
   renameProject(path, name) {

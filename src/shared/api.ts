@@ -59,6 +59,8 @@ export interface Api {
   projects(): Card[]
   createProject(project: Omit<Project, 'format'>, files: Record<string, string>): Open
   chooseProject(): Open | undefined
+  /** Unpacks a .island file that somebody dropped onto the window */
+  openDropped(path: string): Open
   openProject(path: string): Open
   saveProject(path: string, project: Project, files: Record<string, string | null>): void
   renameProject(path: string, name: string): string

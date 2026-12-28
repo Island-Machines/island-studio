@@ -1,5 +1,9 @@
 // The first day of a beginner, in the real window. Build first: npm run build
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { zip } from '../../src/main/disk.ts'
 import { robot, until } from '../robot/server.ts'
 import { project, studio } from './start.mjs'
 
@@ -27,6 +31,13 @@ async function drop(page, list, words) {
   await page.mouse.move(to.x + 30, to.y + to.height + 30, { steps: 8 })
   await page.mouse.move(to.x + 7, to.y + to.height + 9, { steps: 4 })
   await page.mouse.up()
+}
+/** Lets go of a file over the window. */
+async function dropFile(page, path) {
+  const inside = await page.context().newCDPSession(page)
+  const data = { items: [], files: [path], dragOperationsMask: 1 }
+  for (const type of ['dragEnter', 'dragOver', 'drop'])
+    await inside.send('Input.dispatchDragEvent', { type, x: 600, y: 400, data })
 }
 
 await studio(async (page) => {
@@ -72,6 +83,19 @@ await studio(async (page) => {
     { 'program.blocks.json': JSON.stringify(gift, null, 2) },
   )
   await page.waitForSelector('.banner:has-text("This project needs the add-on “party”.")', { timeout: 5000 })
+
+  // A project that somebody sent opens when it is dropped onto the window.
+  const sent = mkdtempSync(join(tmpdir(), 'island-sent-'))
+  try {
+    writeFileSync(
+      join(sent, 'Sent.island'),
+      zip(join(import.meta.dirname, '../../packs/learn/projects/patrol')),
+    )
+    await dropFile(page, join(sent, 'Sent.island'))
+    await page.waitForSelector('.project-name:has-text("Luma-1 on patrol")', { timeout: 5000 })
+  } finally {
+    rmSync(sent, { recursive: true, force: true })
+  }
 
   // Luma-1 walks to its first corner and says so. Then Stop stops it.
   await page.click('.rail >> text=Learn')

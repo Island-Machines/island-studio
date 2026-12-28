@@ -60,7 +60,7 @@ Honest answers save you time, so here is what we know about this version:
 
 |                 | State                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Linux           | Built and tested on Ubuntu. Every step of the tutorial was followed in the real window                                       |
+| Linux           | Built and tested on Ubuntu. Every step of the tutorial that needs no robot was followed in the real window                   |
 | Windows, macOS  | Built and tested by a machine after every change. Nobody has followed the tutorial there yet                                 |
 | The real Luma-1 | Tested over a real network connection with the robot's own movement program, without motors. Not tried on the real robot yet |
 

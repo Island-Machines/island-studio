@@ -2,6 +2,7 @@ import { IconBlocks, IconHome, IconPuzzle, IconSchool, IconSettings, IconX } fro
 import { useEffect, useRef, useState } from 'react'
 import type { Preview } from '../shared/api.ts'
 import { Button, Dialog, Field, type Icon, IconButton, Text } from './kit.tsx'
+import { enter } from './projects.ts'
 import { idle, listen, run, stop } from './run.ts'
 import Addons, { Import } from './screens/addons.tsx'
 import Home from './screens/home.tsx'
@@ -215,7 +216,9 @@ export default function App() {
         if (!file) return
         e.preventDefault()
         setDrop(false)
-        void attempt(() => call('readDropped', window.island.pathOf(file))).then(setPreview)
+        const path = window.island.pathOf(file)
+        if (path.endsWith('.island')) void enter(() => call('openDropped', path))
+        else void attempt(() => call('readDropped', path)).then(setPreview)
       }}
     >
       <Rail />
@@ -238,7 +241,7 @@ export default function App() {
       {preview && <Import preview={preview} onClose={() => setPreview(undefined)} />}
       {drop && (
         <div className="drop">
-          <h2>Drop an add-on here</h2>
+          <h2>Drop a project or an add-on here</h2>
         </div>
       )}
     </div>
