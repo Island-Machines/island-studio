@@ -2,9 +2,9 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test as plain } from 'vitest'
-import { Computer, type Ending, type Target } from '../src/main/computer.ts'
+import { Connection, type Ending, type Target } from '../src/main/connection.ts'
 import { root } from './helpers.ts'
-import { computer, until } from './robot/server.ts'
+import { robot, until } from './robot/server.ts'
 
 const files = Object.fromEntries(
   ['run.py', 'island/__init__.py', 'island/robots.py', 'island/_real.py', 'island/_luma.py'].map((n) => [
@@ -16,7 +16,7 @@ const sleep = (seconds: number) => new Promise((done) => setTimeout(done, second
 
 /** Every test has a robot of its own, so that they can run side by side. */
 async function place(awake: boolean) {
-  const there = await computer(awake)
+  const there = await robot(awake)
   const target = (change?: Partial<Target>): Target => ({
     host: '127.0.0.1',
     port: there.port,
@@ -34,10 +34,10 @@ async function place(awake: boolean) {
   /** Runs a program as the Run button does. `act` gets the text so far each time there is more. */
   async function run(
     code: string,
-    act?: (c: Computer, text: string) => void,
-    meanwhile?: (c: Computer) => void,
+    act?: (c: Connection, text: string) => void,
+    meanwhile?: (c: Connection) => void,
   ) {
-    const c = new Computer()
+    const c = new Connection()
     let text = ''
     const end = await new Promise<Ending>((ended, fail) => {
       c.run(
@@ -81,7 +81,7 @@ describe.skipIf(process.platform === 'win32')(
   { timeout: 40_000, concurrent: true },
   () => {
     test('says what it is, and tells wrong passwords and strangers apart', async ({ asleep: { target } }) => {
-      const c = new Computer()
+      const c = new Connection()
       let key = ''
       expect(await c.test(target(), (k) => (key = k))).toMatch(/, Python 3\.\d+/)
       await c.test(target({ key }), () => {})
@@ -236,9 +236,9 @@ describe.skipIf(process.platform === 'win32')(
       })
 
       test('folds slowly at an emergency stop, however often it is pressed', async ({ luma }) => {
-        const button = new Computer()
+        const button = new Connection()
         const press = () => button.emergency(luma.target(), () => {})
-        const pressing = async (c: Computer) => {
+        const pressing = async (c: Connection) => {
           await until(() => luma.state().phase === 'walk')
           c.stop() // the button in the window does this too
           await Promise.all([press(), press(), press()])
@@ -255,7 +255,7 @@ describe.skipIf(process.platform === 'win32')(
 
       test('says so when an emergency stop has no effect', async ({ luma }) => {
         process.kill(Number(luma.read('robot.pid')), 'SIGSTOP') // it hangs
-        const pressed = new Computer().emergency(luma.target(), () => {})
+        const pressed = new Connection().emergency(luma.target(), () => {})
         await expect(pressed).rejects.toThrow('Use the switch at the robot.')
       })
     })

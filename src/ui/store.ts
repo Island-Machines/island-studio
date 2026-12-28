@@ -27,7 +27,7 @@ interface State {
   /** The program that the blocks write */
   written?: Program
   problems: Problem[]
-  /** Where programs run: "sim", or "pc:" with a computer */
+  /** Where programs run: "sim", or "robot:" and the one in Settings */
   target: string
   phase: Phase
   /** What Studio is doing right now, in a few words */
@@ -43,7 +43,7 @@ interface State {
   /** The block whose lines light up in the code */
   block?: string
   notes: Note[]
-  /** Somebody has to type the password of a computer */
+  /** Somebody has to type the password of a robot */
   password?: { name: string; answer: (word?: string) => void }
   /** A question from the block editor. Without `value` there is nothing to type. */
   prompt?: { title: string; value?: string; answer: (value?: string) => void }

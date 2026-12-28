@@ -57,13 +57,13 @@ flowchart LR
 
 Studio is the platform for the robots of Island Machines. The next one needs these things. Until then, these places know only Luma-1:
 
-| What                                                  | Where                                                                      |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| Its picture, MuJoCo model, 3D view, blocks and worlds | A new folder in `packs`. `packs/luma-1` shows how                          |
-| Its controller in the simulator                       | `src/sim/robot.ts`                                                         |
-| The words of its programs, such as `robot.walk`       | `python/island/robots.py`                                                  |
-| Its movements on the real robot, and how it stops     | `python/island/_luma.py`, and the emergency stop in `src/main/computer.ts` |
-| The program a new project begins with                 | `starter` in `src/ui/projects.ts`                                          |
+| What                                                  | Where                                                                        |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Its picture, MuJoCo model, 3D view, blocks and worlds | A new folder in `packs`. `packs/luma-1` shows how                            |
+| Its controller in the simulator                       | `src/sim/robot.ts`                                                           |
+| The words of its programs, such as `robot.walk`       | `python/island/robots.py`                                                    |
+| Its movements on the real robot, and how it stops     | `python/island/_luma.py`, and the emergency stop in `src/main/connection.ts` |
+| The program a new project begins with                 | `starter` in `src/ui/projects.ts`                                            |
 
 ## What we care about
 
@@ -71,7 +71,7 @@ Studio is the platform for the robots of Island Machines. The next one needs the
 - **Plain words.** Write for a twelve-year-old who reads English as a second language. A message says what happened and what to do next.
 - **Every button answers.** If something has to be done first, the click says so. No button does nothing.
 - **Colours mean something.** The colour of a block says what it does. The rest of the window has one accent colour.
-- **Real things stay safe.** A change to `src/main/computer.ts`, `python/run.py` or `python/island/_luma.py` needs a test with the stand-in. Stopping a robot must always work.
+- **Real things stay safe.** A change to `src/main/connection.ts`, `python/run.py` or `python/island/_luma.py` needs a test with the stand-in. Stopping a robot must always work.
 - **Say what you tried.** If something was tested only in the simulator, write that.
 
 ## Send a change

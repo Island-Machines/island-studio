@@ -17,10 +17,10 @@ import {
   session,
   shell,
 } from 'electron'
-import type { Api, Computer as Saved, Events, Info, Settings } from '../shared/api.ts'
+import type { Api, Events, Info, RealRobot, Settings } from '../shared/api.ts'
 import { FORMAT } from '../shared/format.ts'
 import { packFolders, readAddon, readPack } from '../shared/packs.ts'
-import { Computer, type Target } from './computer.ts'
+import { Connection, type Target } from './connection.ts'
 import * as disk from './disk.ts'
 
 const ORIGIN = 'app://studio'
@@ -52,7 +52,7 @@ const settings: Settings = {
   textSize: 14,
   recent: [],
   lessons: [],
-  computers: [],
+  robots: [],
   mine: '',
 }
 try {
@@ -70,8 +70,8 @@ const remember = (path: string) => {
   keep()
 }
 
-/** Passwords and fingerprints of other computers. Only the operating system can read the passwords. */
-const secretsFile = join(data, 'computers.json')
+/** Passwords and fingerprints of the real robots. Only the operating system can read the passwords. */
+const secretsFile = join(data, 'robots.json')
 const secrets: Record<string, { key?: string; password?: string }> = existsSync(secretsFile)
   ? JSON.parse(readFileSync(secretsFile, 'utf8'))
   : {}
@@ -123,7 +123,7 @@ const info = (): Info => ({
   folder: projects,
   settings: {
     ...settings,
-    computers: settings.computers.map((c) => ({ ...c, saved: !!secrets[c.id]?.password })),
+    robots: settings.robots.map((c) => ({ ...c, saved: !!secrets[c.id]?.password })),
   },
   ...readPacks(),
 })
@@ -168,13 +168,13 @@ const askSave = async (name: string, kind: string, extension: string) =>
     })
   ).filePath
 
-// ---- the other computer
-const computer = new Computer()
+// ---- the real robot
+const robot = new Connection()
 /** The program that is on its way there. Stop cancels it. */
 let start = new AbortController()
 async function target(id: string, password = ''): Promise<[Target, (key: string) => void]> {
-  const c = settings.computers.find((x) => x.id === id)
-  if (!c) throw new Error('This computer is not in the list any more.')
+  const c = settings.robots.find((x) => x.id === id)
+  if (!c) throw new Error('This robot is not in the list any more.')
   const s = (secrets[id] ??= {})
   return [
     { host: c.host, port: c.port, user: c.user, password: password || (await unlock(s)), key: s.key },
@@ -288,12 +288,12 @@ const api: {
   },
 
   canKeepPasswords,
-  async saveComputer(c, password) {
+  async saveRobot(c, password) {
     if (!/^[\w.:-]+$/.test(c.host) || !/^[\w.-]+$/.test(c.user))
       throw new Error('Check the address and the user name: they hold a sign that is not possible.')
     if (!(c.port > 0 && c.port < 65536)) throw new Error('The port is a number from 1 to 65535.')
-    const old = settings.computers.find((x) => x.id === c.id)
-    const next: Saved = {
+    const old = settings.robots.find((x) => x.id === c.id)
+    const next: RealRobot = {
       id: c.id,
       name: c.name || c.host,
       host: c.host,
@@ -301,7 +301,7 @@ const api: {
       user: c.user,
       saved: false,
     }
-    // Another address is another computer, with another fingerprint.
+    // Another address is another robot, with another fingerprint.
     if (old && (old.host !== c.host || old.port !== c.port)) delete secrets[c.id]
     if (password !== undefined) {
       if (password && !(await canKeepPasswords()))
@@ -314,23 +314,23 @@ const api: {
       }
       keepSecrets()
     }
-    settings.computers = [...settings.computers.filter((x) => x.id !== c.id), next]
+    settings.robots = [...settings.robots.filter((x) => x.id !== c.id), next]
     keep()
     return info().settings
   },
-  removeComputer(id) {
-    settings.computers = settings.computers.filter((c) => c.id !== id)
+  removeRobot(id) {
+    settings.robots = settings.robots.filter((c) => c.id !== id)
     delete secrets[id]
     keep()
     keepSecrets()
     return info().settings
   },
-  testComputer: async (id, password) => computer.test(...(await target(id, password))),
-  async runOnComputer(id, files, password) {
+  testRobot: async (id, password) => robot.test(...(await target(id, password))),
+  async runOnRobot(id, files, password) {
     const { signal } = (start = new AbortController())
     const to = await target(id, password)
     if (signal.aborted) return send('ended', {})
-    await computer.run(
+    await robot.run(
       ...to,
       {
         ...Object.fromEntries(Object.entries(files).map(([n, t]) => [n, new TextEncoder().encode(t)])),
@@ -343,12 +343,12 @@ const api: {
       },
     )
   },
-  typeOnComputer: (text) => computer.type(text),
-  stopComputer: () => computer.stop(),
-  emergencyStop: async (id, password) => computer.emergency(...(await target(id, password))),
+  typeToRobot: (text) => robot.type(text),
+  stopRobot: () => robot.stop(),
+  emergencyStop: async (id, password) => robot.emergency(...(await target(id, password))),
   cancelStart() {
     start.abort()
-    computer.stop()
+    robot.stop()
   },
 }
 
@@ -440,11 +440,11 @@ function createWindow() {
   })
   window.on('closed', () => {
     window = undefined
-    computer.stop()
+    robot.stop()
   })
   // The page broke down, and its Stop button with it. So a robot has to stop by itself.
   page.on('render-process-gone', () => {
-    computer.stop()
+    robot.stop()
     page.reload()
   })
   void window.loadURL(`${ORIGIN}/`)

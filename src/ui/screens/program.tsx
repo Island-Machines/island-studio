@@ -43,8 +43,8 @@ const CodeEditor = lazy(() => import('../CodeEditor.tsx'))
 
 function Target() {
   const { target, info } = useStore()
-  const { computers } = info!.settings
-  const robot = computers.find((c) => `pc:${c.id}` === target)
+  const { robots } = info!.settings
+  const robot = robots.find((c) => `robot:${c.id}` === target)
   const I = robot ? IconRobot : IconDeviceDesktop
   return (
     <Menu
@@ -60,12 +60,12 @@ function Target() {
           run: () => aim('sim'),
         },
         'Your robots',
-        ...computers.map((c) => ({
+        ...robots.map((c) => ({
           text: c.name,
           hint: `${c.user} at ${c.host}`,
           icon: IconRobot,
-          on: target === `pc:${c.id}`,
-          run: () => aim(`pc:${c.id}`),
+          on: target === `robot:${c.id}`,
+          run: () => aim(`robot:${c.id}`),
         })),
         {
           text: 'Add your robot',

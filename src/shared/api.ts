@@ -6,11 +6,12 @@ export interface Settings {
   textSize: number
   recent: string[]
   lessons: string[]
-  computers: Computer[]
+  robots: RealRobot[]
   /** The add-on for everything made here. No two computers have the same, so a shared one never replaces yours. */
   mine: string
 }
-export interface Computer {
+/** A robot that is really there. Studio reaches the computer inside it. */
+export interface RealRobot {
   id: string
   name: string
   host: string
@@ -77,14 +78,14 @@ export interface Api {
 
   /** Whether this computer can lock passwords away */
   canKeepPasswords(): boolean
-  saveComputer(computer: Omit<Computer, 'saved'>, password?: string): Settings
-  removeComputer(id: string): Settings
-  testComputer(id: string, password?: string): string
-  runOnComputer(id: string, files: Record<string, string>, password?: string): void
-  typeOnComputer(text: string): void
-  stopComputer(): void
+  saveRobot(robot: Omit<RealRobot, 'saved'>, password?: string): Settings
+  removeRobot(id: string): Settings
+  testRobot(id: string, password?: string): string
+  runOnRobot(id: string, files: Record<string, string>, password?: string): void
+  typeToRobot(text: string): void
+  stopRobot(): void
   emergencyStop(id: string, password?: string): void
-  /** A program that is still on its way to the computer will not start there. */
+  /** A program that is still on its way to the robot will not start there. */
   cancelStart(): void
 }
 export interface Events {

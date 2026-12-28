@@ -1,4 +1,4 @@
-// The Run and Stop buttons, for the simulator and a computer in the network.
+// The Run and Stop buttons, for the simulator and a robot in the network.
 import type { Mistake } from '../sim/python.ts'
 import { generate, type Problem, used } from '../shared/generate.ts'
 import { onFrame, play, quit, reset, typeToSim, warm } from './sim.ts'
@@ -78,16 +78,16 @@ export async function run() {
       return cancelled() ? undefined : set({ phase: 'running', work: '' })
     }
 
-    const id = s.target.slice('pc:'.length)
-    const computer = s.info!.settings.computers.find((c) => c.id === id)
-    if (!computer) return complain([{ message: 'Choose where to run it, next to the Run button.' }])
+    const id = s.target.slice('robot:'.length)
+    const robot = s.info!.settings.robots.find((c) => c.id === id)
+    if (!robot) return complain([{ message: 'Choose where to run it, next to the Run button.' }])
     const word = await password(id)
     if (word === undefined || cancelled()) return set({ phase: 'idle', work: '' })
-    set({ work: `Connecting to ${computer.name}` })
-    await call('runOnComputer', id, program ? { 'main.py': program.code } : files, word)
+    set({ work: `Connecting to ${robot.name}` })
+    await call('runOnRobot', id, program ? { 'main.py': program.code } : files, word)
     passwords.set(id, word)
-    if (cancelled()) return void (await attempt(() => call('stopComputer')))
-    set({ phase: 'running', work: `Running on ${computer.name}` })
+    if (cancelled()) return void (await attempt(() => call('stopRobot')))
+    set({ phase: 'running', work: `Running on ${robot.name}` })
   } catch (e) {
     const { phase } = get()
     if (phase === 'stopping' || (phase === 'starting' && !cancelled()))
@@ -107,7 +107,7 @@ export async function stop() {
     return reset()
   }
   set({ phase: 'stopping', work: 'Stopping' })
-  await attempt(() => call(phase === 'starting' ? 'cancelStart' : 'stopComputer'))
+  await attempt(() => call(phase === 'starting' ? 'cancelStart' : 'stopRobot'))
 }
 /** Says what to do when a program has to stop before its project can close. */
 export function held() {
@@ -125,7 +125,7 @@ export function letGo() {
 }
 /** For the real Luma-1. Works at any time, also when no program runs. */
 export async function emergency() {
-  const id = get().target.slice('pc:'.length)
+  const id = get().target.slice('robot:'.length)
   const word = await password(id)
   if (word === undefined) return
   note('The emergency stop is on its way.')
@@ -146,17 +146,17 @@ export async function emergency() {
 export const aim = (target: string) =>
   idle() ? set({ target, phase: 'idle', problems: [] }) : note('Press Stop first.')
 export async function password(id: string): Promise<string | undefined> {
-  const computer = get().info!.settings.computers.find((c) => c.id === id)!
-  if (computer.saved) return ''
+  const robot = get().info!.settings.robots.find((c) => c.id === id)!
+  if (robot.saved) return ''
   if (passwords.has(id)) return passwords.get(id)
   const word = await new Promise<string | undefined>((answer) =>
-    set({ password: { name: computer.name, answer } }),
+    set({ password: { name: robot.name, answer } }),
   )
   set({ password: undefined })
   return word
 }
 
-// ---- what comes back from the other computer
+// ---- what comes back from the real robot
 export function listen() {
   window.island.on('text', say)
   window.island.on('ended', (why) => {
@@ -170,5 +170,5 @@ export function type(text: string) {
   if (phase !== 'running') return note('Press Run first. Then your program can read what you type.')
   say(`${text}\n`)
   if (target === 'sim') typeToSim(`${text}\n`)
-  else void attempt(() => call('typeOnComputer', `${text}\n`))
+  else void attempt(() => call('typeToRobot', `${text}\n`))
 }

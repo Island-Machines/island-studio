@@ -33,13 +33,13 @@ beforeEach(() => {
   slow = ''
   set({
     all,
-    info: { settings: { computers: [lab] } } as Info,
+    info: { settings: { robots: [lab] } } as Info,
     open: {
       path: '/x',
       project: { format: 1, name: 'x', robot: 'luma-1/luma-1', mode: 'code', packs: {} },
       files: { 'main.py': '' },
     },
-    target: 'pc:lab',
+    target: 'robot:lab',
     phase: 'idle',
     problems: [],
   })
@@ -49,13 +49,13 @@ test('Stop right after Run keeps the program from the robot', async () => {
   const done = run()
   await stop()
   await done
-  expect(asked).not.toContain('runOnComputer')
+  expect(asked).not.toContain('runOnRobot')
   expect(get().phase).toBe('idle')
 })
 test('Stop counts while Studio still connects to the robot', async () => {
-  slow = 'runOnComputer'
+  slow = 'runOnRobot'
   const done = run()
-  await vi.waitFor(() => expect(asked).toContain('runOnComputer'))
+  await vi.waitFor(() => expect(asked).toContain('runOnRobot'))
   await stop()
   expect(asked.at(-1)).toBe('cancelStart')
   answer(undefined)
@@ -68,7 +68,7 @@ test('a program with a mistake shows it, and nothing of it reaches the robot', a
   set({ open: { ...open!, project: { ...open!.project, mode: 'blocks' }, files } })
   await run()
   expect(get().problems).toMatchObject([{ block: 'x' }])
-  expect(asked).not.toContain('runOnComputer')
+  expect(asked).not.toContain('runOnRobot')
   expect(get().phase).toBe('idle')
 })
 test('Home opens a project as it is on the disk now, but leaves a program that runs alone', async () => {
@@ -87,7 +87,7 @@ test('the emergency stop ends the program at once, and does not keep quiet while
   slow = 'emergencyStop'
   set({ phase: 'running' })
   void emergency()
-  await vi.waitFor(() => expect(asked).toEqual(expect.arrayContaining(['emergencyStop', 'stopComputer'])))
+  await vi.waitFor(() => expect(asked).toEqual(expect.arrayContaining(['emergencyStop', 'stopRobot'])))
   expect(get().notes.at(-1)!.text).toBe('The emergency stop is on its way.')
   vi.advanceTimersByTime(3000)
   expect(get().notes.at(-1)!.text).toBe('Luma-1 has not answered yet. Use the switch at the robot.')

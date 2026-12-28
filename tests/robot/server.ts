@@ -48,7 +48,7 @@ export async function until(true_: () => boolean, seconds = 30) {
 }
 
 /** The computer of Luma-1. With `awake` the robot has just stood up, and its owner allows movement. */
-export async function computer(awake: boolean) {
+export async function robot(awake: boolean) {
   const home = mkdtempSync(join(tmpdir(), 'island-'))
   const env = robotEnv(home)
   const server = robotServer(env)

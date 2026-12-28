@@ -54,7 +54,7 @@ for d in "$ISLAND_MOVEMENT" ~/*/movement; do
 done
 echo "Its movement program is not on this computer." >&2; exit 3`
 
-export class Computer {
+export class Connection {
   private client?: Client
   private channel?: ClientChannel
   private beat?: NodeJS.Timeout
@@ -128,7 +128,7 @@ export class Computer {
       )
       const [model, python] = r.out.split('\n').map((l) => l.trim())
       if (!/^Python 3\.(9|\d\d)/.test(python ?? ''))
-        throw new Error('This computer has no Python 3.9 or newer, which programs need.')
+        throw new Error('This robot has no Python 3.9 or newer, which programs need.')
       return `${model || 'Computer'}, ${python}`
     } finally {
       c.end()

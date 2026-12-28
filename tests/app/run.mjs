@@ -1,6 +1,6 @@
 // The first day of a beginner, in the real window. Build first: npm run build
 import assert from 'node:assert/strict'
-import { computer, until } from '../robot/server.ts'
+import { robot, until } from '../robot/server.ts'
 import { project, studio } from './start.mjs'
 
 const running = '.stop[data-live]'
@@ -105,14 +105,14 @@ await studio(async (page) => {
 
 // The real robot, with a stand-in for its movement program. Its computer runs Linux, so Windows cannot play it.
 if (process.platform !== 'win32') {
-  const luma = await computer(true)
+  const luma = await robot(true)
   const walks = () => luma.read('diary.txt').split('walks 0.2').length - 1 // without its steps on the spot
   const stands = () => luma.read('diary.txt').trim().endsWith('stands')
   /** Gets a program ready that walks until somebody stops it, and gives it to the robot. */
   const walk = async (page) => {
     await page.evaluate(
       (port) =>
-        window.island.call('saveComputer', { id: 'lab', name: 'Luma', host: '127.0.0.1', port, user: 'ada' }),
+        window.island.call('saveRobot', { id: 'lab', name: 'Luma', host: '127.0.0.1', port, user: 'ada' }),
       luma.port,
     )
     const code = 'from island import *\n\nrobot.go(0.2)\nwait(60)\n'

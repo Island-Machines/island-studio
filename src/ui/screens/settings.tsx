@@ -1,6 +1,6 @@
 import { IconExternalLink, IconPlus, IconRobot, IconTrash } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
-import type { Computer } from '../../shared/api.ts'
+import type { RealRobot } from '../../shared/api.ts'
 import { Button, Dialog, Empty, Field, IconButton, Segments, Select, Text } from '../kit.tsx'
 import { held, password } from '../run.ts'
 import { attempt, call, change, note, set, useStore } from '../store.ts'
@@ -17,19 +17,19 @@ const Guide = ({ file, children }: { file: string; children: string }) => (
   </Button>
 )
 
-function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: () => void }) {
+function RobotDialog({ robot, onClose }: { robot?: RealRobot; onClose: () => void }) {
   const [can, setCan] = useState<boolean>()
   useEffect(() => void call('canKeepPasswords').then(setCan), [])
   const [c, setC] = useState(
-    computer ?? { id: crypto.randomUUID(), name: '', host: '192.168.55.1', port: 22, user: '', saved: false },
+    robot ?? { id: crypto.randomUUID(), name: '', host: '192.168.55.1', port: 22, user: '', saved: false },
   )
   const [word, setWord] = useState('')
-  const [keep, setKeep] = useState(computer?.saved ?? false)
+  const [keep, setKeep] = useState(robot?.saved ?? false)
   const done = async () => {
     if (!c.host.trim() || !c.user.trim()) return note('Type the address and the user name.')
     const settings = await attempt(() =>
       call(
-        'saveComputer',
+        'saveRobot',
         { id: c.id, name: c.name.trim(), host: c.host.trim(), port: c.port, user: c.user.trim() },
         keep ? word || undefined : '',
       ),
@@ -40,7 +40,7 @@ function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: (
   }
   return (
     <Dialog
-      title={computer ? computer.name : 'Add your robot'}
+      title={robot ? robot.name : 'Add your robot'}
       onClose={onClose}
       foot={
         <>
@@ -85,7 +85,7 @@ function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: (
           {keep && (
             <Field
               label="Password"
-              hint={computer?.saved ? 'Leave it empty to keep the one that is saved.' : undefined}
+              hint={robot?.saved ? 'Leave it empty to keep the one that is saved.' : undefined}
             >
               <Text type="password" value={word} onChange={(e) => setWord(e.target.value)} />
             </Field>
@@ -101,25 +101,28 @@ function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: (
   )
 }
 
-function Computers() {
-  const list = useStore((s) => s.info!.settings.computers)
-  const [open, setOpen] = useState<Computer | 'new'>()
+function Robots() {
+  const list = useStore((s) => s.info!.settings.robots)
+  const [open, setOpen] = useState<RealRobot | 'new'>()
   const [busy, setBusy] = useState('')
-  const test = async (c: Computer) => {
+  const test = async (c: RealRobot) => {
     const word = await password(c.id)
     if (word === undefined) return
     setBusy(c.id)
-    const found = await attempt(() => call('testComputer', c.id, word))
+    const found = await attempt(() => call('testRobot', c.id, word))
     setBusy('')
     if (found) note(`Connected. ${found}.`)
   }
   // While a program runs there, the emergency stop needs the address.
-  const edit = (c: Computer) => held() || setOpen(c)
-  const remove = async (c: Computer) => {
+  const edit = (c: RealRobot) => held() || setOpen(c)
+  const remove = async (c: RealRobot) => {
     if (held()) return
-    const settings = await attempt(() => call('removeComputer', c.id))
+    const settings = await attempt(() => call('removeRobot', c.id))
     if (settings)
-      set((s) => ({ info: { ...s.info!, settings }, target: s.target === `pc:${c.id}` ? 'sim' : s.target }))
+      set((s) => ({
+        info: { ...s.info!, settings },
+        target: s.target === `robot:${c.id}` ? 'sim' : s.target,
+      }))
   }
   return (
     <section>
@@ -151,9 +154,7 @@ function Computers() {
       <Button icon={IconPlus} onClick={() => setOpen('new')}>
         Add your robot
       </Button>
-      {open && (
-        <ComputerDialog computer={open === 'new' ? undefined : open} onClose={() => setOpen(undefined)} />
-      )}
+      {open && <RobotDialog robot={open === 'new' ? undefined : open} onClose={() => setOpen(undefined)} />}
     </section>
   )
 }
@@ -190,7 +191,7 @@ export default function Settings() {
           />
         </div>
       </section>
-      <Computers />
+      <Robots />
       <section>
         <h2>About</h2>
         <p>
