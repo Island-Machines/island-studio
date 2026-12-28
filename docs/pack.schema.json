@@ -1229,6 +1229,27 @@
                     "atLeast"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "joint": {
+                      "type": "string"
+                    },
+                    "reaches": {
+                      "type": "number"
+                    },
+                    "within": {
+                      "default": 5,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "joint",
+                    "reaches"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A joint of the robot comes this close to an angle"
                 }
               ]
             }

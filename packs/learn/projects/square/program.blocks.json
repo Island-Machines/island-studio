@@ -9,16 +9,31 @@
         "y": 40,
         "next": {
           "block": {
-            "type": "rover/go",
-            "fields": {
-              "direction": ""
-            },
+            "type": "luma-1/walk",
             "inputs": {
               "distance": {
                 "shadow": {
                   "type": "math_number",
                   "fields": {
-                    "NUM": 30
+                    "NUM": 50
+                  }
+                }
+              }
+            },
+            "next": {
+              "block": {
+                "type": "luma-1/turn",
+                "fields": {
+                  "direction": "\"left\""
+                },
+                "inputs": {
+                  "degrees": {
+                    "shadow": {
+                      "type": "math_number",
+                      "fields": {
+                        "NUM": 90
+                      }
+                    }
                   }
                 }
               }

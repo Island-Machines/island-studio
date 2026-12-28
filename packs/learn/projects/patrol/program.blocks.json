@@ -80,30 +80,30 @@
                           "type": "luma-1/arm",
                           "fields": {
                             "side": "\"right\"",
-                            "place": "\"out\""
+                            "place": "\"forward\""
                           },
                           "next": {
                             "block": {
-                              "type": "luma-1/turn",
+                              "type": "luma-1/arm",
                               "fields": {
-                                "direction": "\"right\""
-                              },
-                              "inputs": {
-                                "degrees": {
-                                  "shadow": {
-                                    "type": "math_number",
-                                    "fields": {
-                                      "NUM": 90
-                                    }
-                                  }
-                                }
+                                "side": "\"right\"",
+                                "place": "\"down\""
                               },
                               "next": {
                                 "block": {
-                                  "type": "luma-1/arm",
+                                  "type": "luma-1/turn",
                                   "fields": {
-                                    "side": "\"right\"",
-                                    "place": "\"down\""
+                                    "direction": "\"left\""
+                                  },
+                                  "inputs": {
+                                    "degrees": {
+                                      "shadow": {
+                                        "type": "math_number",
+                                        "fields": {
+                                          "NUM": 90
+                                        }
+                                      }
+                                    }
                                   }
                                 }
                               }

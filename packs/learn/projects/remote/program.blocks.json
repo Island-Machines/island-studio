@@ -15,7 +15,7 @@
                 "shadow": {
                   "type": "text",
                   "fields": {
-                    "TEXT": "Type w, a, s or d below and press Enter."
+                    "TEXT": "Type w to walk, a or d to turn, s to stop. Then press Enter."
                   }
                 }
               }
@@ -61,10 +61,17 @@
                                     }
                                   },
                                   "b": {
-                                    "shadow": {
-                                      "type": "text",
-                                      "fields": {
-                                        "TEXT": "w"
+                                    "block": {
+                                      "type": "core/word",
+                                      "inputs": {
+                                        "words": {
+                                          "shadow": {
+                                            "type": "text",
+                                            "fields": {
+                                              "TEXT": "w"
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
@@ -73,16 +80,21 @@
                             },
                             "do": {
                               "block": {
-                                "type": "rover/go",
-                                "fields": {
-                                  "direction": ""
-                                },
+                                "type": "luma-1/go",
                                 "inputs": {
-                                  "distance": {
+                                  "speed": {
                                     "shadow": {
                                       "type": "math_number",
                                       "fields": {
                                         "NUM": 20
+                                      }
+                                    }
+                                  },
+                                  "turn": {
+                                    "shadow": {
+                                      "type": "math_number",
+                                      "fields": {
+                                        "NUM": 0
                                       }
                                     }
                                   }
@@ -112,10 +124,17 @@
                                         }
                                       },
                                       "b": {
-                                        "shadow": {
-                                          "type": "text",
-                                          "fields": {
-                                            "TEXT": "s"
+                                        "block": {
+                                          "type": "core/word",
+                                          "inputs": {
+                                            "words": {
+                                              "shadow": {
+                                                "type": "text",
+                                                "fields": {
+                                                  "TEXT": "a"
+                                                }
+                                              }
+                                            }
                                           }
                                         }
                                       }
@@ -124,16 +143,21 @@
                                 },
                                 "do": {
                                   "block": {
-                                    "type": "rover/go",
-                                    "fields": {
-                                      "direction": "-"
-                                    },
+                                    "type": "luma-1/go",
                                     "inputs": {
-                                      "distance": {
+                                      "speed": {
                                         "shadow": {
                                           "type": "math_number",
                                           "fields": {
-                                            "NUM": 20
+                                            "NUM": 15
+                                          }
+                                        }
+                                      },
+                                      "turn": {
+                                        "shadow": {
+                                          "type": "math_number",
+                                          "fields": {
+                                            "NUM": -15
                                           }
                                         }
                                       }
@@ -163,10 +187,17 @@
                                             }
                                           },
                                           "b": {
-                                            "shadow": {
-                                              "type": "text",
-                                              "fields": {
-                                                "TEXT": "a"
+                                            "block": {
+                                              "type": "core/word",
+                                              "inputs": {
+                                                "words": {
+                                                  "shadow": {
+                                                    "type": "text",
+                                                    "fields": {
+                                                      "TEXT": "d"
+                                                    }
+                                                  }
+                                                }
                                               }
                                             }
                                           }
@@ -175,16 +206,21 @@
                                     },
                                     "do": {
                                       "block": {
-                                        "type": "rover/turn",
-                                        "fields": {
-                                          "direction": "-"
-                                        },
+                                        "type": "luma-1/go",
                                         "inputs": {
-                                          "degrees": {
+                                          "speed": {
                                             "shadow": {
                                               "type": "math_number",
                                               "fields": {
-                                                "NUM": 45
+                                                "NUM": 15
+                                              }
+                                            }
+                                          },
+                                          "turn": {
+                                            "shadow": {
+                                              "type": "math_number",
+                                              "fields": {
+                                                "NUM": 15
                                               }
                                             }
                                           }
@@ -214,10 +250,17 @@
                                                 }
                                               },
                                               "b": {
-                                                "shadow": {
-                                                  "type": "text",
-                                                  "fields": {
-                                                    "TEXT": "d"
+                                                "block": {
+                                                  "type": "core/word",
+                                                  "inputs": {
+                                                    "words": {
+                                                      "shadow": {
+                                                        "type": "text",
+                                                        "fields": {
+                                                          "TEXT": "s"
+                                                        }
+                                                      }
+                                                    }
                                                   }
                                                 }
                                               }
@@ -226,20 +269,7 @@
                                         },
                                         "do": {
                                           "block": {
-                                            "type": "rover/turn",
-                                            "fields": {
-                                              "direction": ""
-                                            },
-                                            "inputs": {
-                                              "degrees": {
-                                                "shadow": {
-                                                  "type": "math_number",
-                                                  "fields": {
-                                                    "NUM": 45
-                                                  }
-                                                }
-                                              }
-                                            }
+                                            "type": "luma-1/halt"
                                           }
                                         }
                                       }

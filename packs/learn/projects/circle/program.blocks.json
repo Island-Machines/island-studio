@@ -1,0 +1,56 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "core/start",
+        "id": "start",
+        "x": 48,
+        "y": 40,
+        "next": {
+          "block": {
+            "type": "luma-1/go",
+            "inputs": {
+              "speed": {
+                "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                    "NUM": 20
+                  }
+                }
+              },
+              "turn": {
+                "shadow": {
+                  "type": "math_number",
+                  "fields": {
+                    "NUM": 15
+                  }
+                }
+              }
+            },
+            "next": {
+              "block": {
+                "type": "core/wait",
+                "inputs": {
+                  "seconds": {
+                    "shadow": {
+                      "type": "math_number",
+                      "fields": {
+                        "NUM": 6
+                      }
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "luma-1/halt"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "core/start",
+        "id": "start",
+        "x": 48,
+        "y": 40,
+        "next": {
+          "block": {
+            "type": "luma-1/arm",
+            "fields": {
+              "side": "\"both\"",
+              "place": "\"up\""
+            },
+            "next": {
+              "block": {
+                "type": "luma-1/walk",
+                "inputs": {
+                  "distance": {
+                    "shadow": {
+                      "type": "math_number",
+                      "fields": {
+                        "NUM": 150
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "core/start",
+        "id": "start",
+        "x": 48,
+        "y": 40,
+        "next": {
+          "block": {
+            "type": "core/forever",
+            "inputs": {
+              "do": {
+                "block": {
+                  "type": "core/say",
+                  "inputs": {
+                    "words": {
+                      "shadow": {
+                        "type": "text",
+                        "fields": {
+                          "TEXT": "Left or right?"
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "core/set",
+                      "fields": {
+                        "variable": {
+                          "id": "answer"
+                        }
+                      },
+                      "inputs": {
+                        "value": {
+                          "block": {
+                            "type": "core/read-typed"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "variables": [
+    {
+      "id": "answer",
+      "name": "answer"
+    }
+  ]
+}

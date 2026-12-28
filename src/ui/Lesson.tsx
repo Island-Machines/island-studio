@@ -69,6 +69,7 @@ function words(
     return g.robot === 'distance'
       ? `The robot gets ${Math.round(g.atLeast * 100)} cm away from its start`
       : `The robot turns by ${g.atLeast}°`
+  if ('joint' in g) return `The joint “${g.joint}” reaches ${g.reaches}°`
   if ('changes' in g) return `${name(g.part)} changes ${g.changes} times`
   return `${name(g.part)} reaches ${g.reaches}${unit(g.part)}`
 }

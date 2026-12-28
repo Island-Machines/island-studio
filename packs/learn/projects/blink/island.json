@@ -1,8 +1,0 @@
-{
-  "format": 1,
-  "name": "Make a light blink",
-  "board": "boards/uno",
-  "mode": "blocks",
-  "parts": [],
-  "packs": {}
-}

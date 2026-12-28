@@ -1,17 +1,8 @@
 {
   "format": 1,
   "name": "Your first lines of code",
-  "board": "boards/jetson-orin-nano",
+  "board": "luma-1/luma-1",
   "mode": "code",
-  "parts": [
-    {
-      "id": "led",
-      "part": "parts/led",
-      "name": "LED",
-      "pins": {
-        "pin": "32"
-      }
-    }
-  ],
+  "parts": [],
   "packs": {}
 }

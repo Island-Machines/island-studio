@@ -15,6 +15,7 @@ export interface World {
   step(until: number): void
   drive(id: string, kind: Kind, value: number): void
   sense(id: string, kind: Kind): number | undefined
+  joint(name: string): number
   distance: number
   turned: number
 }
@@ -197,6 +198,7 @@ export class Goals {
   look(b: Bench) {
     this.list.forEach((g, k) => {
       if ('robot' in g) this.done[k] ||= (b.world?.[g.robot] ?? 0) >= g.atLeast
+      if ('joint' in g && b.world) this.done[k] ||= Math.abs(b.world.joint(g.joint) - g.reaches) <= g.within
       if (!('part' in g)) return
       const i = b.items.find((x) => x.id === g.part)
       if (i)

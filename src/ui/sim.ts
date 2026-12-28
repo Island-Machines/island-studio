@@ -28,7 +28,7 @@ function setup(): Setup | undefined {
     type: 'setup',
     board,
     base: `/packs/${s.open.project.board.split('/')[0]}/`,
-    world: s.all.worlds[s.open.project.world ?? 'rover/open-floor'] ?? plain,
+    world: s.all.worlds[s.open.project.world ?? 'core/open-floor'] ?? plain,
     python,
     kinds: Object.fromEntries(
       board.parts.flatMap((p) => (s.all.parts[p.part] ? [[p.id, s.all.parts[p.part].kind]] : [])),

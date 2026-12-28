@@ -52,7 +52,7 @@ export default function Stage() {
   const board = boardOf(s)
   const project = s.open!.project
   const real = s.target !== 'sim'
-  const world = project.world ?? 'rover/open-floor'
+  const world = project.world ?? 'core/open-floor'
   // A program that runs goes on while you look at another screen, or give the project another name.
   useEffect(() => void (idle() && reset()), [s.open!.path, project.board, project.world, s.all])
 

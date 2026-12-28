@@ -20,7 +20,8 @@ interface Options {
   seconds?: number
   goals?: Goal[]
   uses?: (b: string) => boolean
-  typed?: string
+  /** What somebody types, and when */
+  typed?: string | [seconds: number, line: string][]
   /** Sensor values, by part */
   inputs?: Record<string, number>
   /** Somebody who moves the sensors while the program runs */
@@ -47,14 +48,15 @@ async function setUp(p: Setup, o: Options) {
       await (mujoco ??= loadMujoco()),
       readFileSync(join(at, board.robot.model), 'utf8'),
       board,
-      all.worlds[p.world ?? 'rover/open-floor'],
+      all.worlds[p.world ?? 'core/open-floor'],
       net,
     )
     bench.world = robot
   }
   const goals = new Goals(o.goals ?? [], o.uses ?? (() => false))
-  if (o.typed) typeInto(shared, o.typed)
+  const lines = typeof o.typed === 'string' ? [[0, o.typed] as const] : [...(o.typed ?? [])]
   const move = () => {
+    while (lines[0]?.[0] <= bench.time) typeInto(shared, lines.shift()![1])
     for (const [id, v] of Object.entries(o.hands?.(bench.time) ?? {}))
       inputsOf(shared)[uses.findIndex((u) => u.id === id)] = Math.round(v * 1000)
   }
@@ -99,7 +101,7 @@ export async function chip(p: Setup, hex: string, o: Options = {}) {
   const c = new Chip(hex, all.boards[p.board].chip as ChipName, bench)
   let text = ''
   c.onText = (t) => ((text += t), goals.hear(t))
-  if (o.typed) c.type(o.typed)
+  if (typeof o.typed === 'string') c.type(o.typed)
   while (bench.time < (o.seconds ?? 10)) {
     c.run(0.001)
     goals.look(bench)

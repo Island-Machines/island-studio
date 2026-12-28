@@ -275,6 +275,9 @@ const Goal = z.union([
   z.strictObject({ says: z.string() }).describe('The console shows this text'),
   z.strictObject({ uses: ref }).describe('The program contains this block'),
   z.strictObject({ robot: z.enum(['distance', 'turned']), atLeast: z.number() }),
+  z
+    .strictObject({ joint: z.string(), reaches: z.number(), within: z.number().default(5) })
+    .describe('A joint of the robot comes this close to an angle'),
 ])
 export type Goal = z.infer<typeof Goal>
 

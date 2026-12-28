@@ -94,6 +94,16 @@ test('Luma-1 stops where it should', { timeout: 60_000 }, async () => {
   const r = await python(luma, 'from island import *\nrobot.walk(0.5)', { seconds: 30 })
   expect(Math.abs(r.robot!.distance - 0.5)).toBeLessThan(0.06)
 })
+test('nothing counts any more once Luma-1 has fallen', { timeout: 60_000 }, async () => {
+  let fell = 0
+  const code = 'from island import *\nrobot.arm("both", "up")\nrobot.walk(2)\nwait(5)'
+  const r = await python(luma, code, {
+    seconds: 30,
+    watch: (_, robot) => void (robot!.luma!.command('fallen', {}).value && (fell ||= robot!.distance)),
+  })
+  expect(fell).toBeGreaterThan(1)
+  expect(r.robot!.distance).toBe(fell)
+})
 test('a goal hears words that arrive letter by letter, as from an Arduino', () => {
   const goals = new Goals([{ says: 'Round 5' }], () => false)
   for (const letter of 'Round 4\r\nround 5') goals.hear(letter)

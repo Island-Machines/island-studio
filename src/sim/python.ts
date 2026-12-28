@@ -184,12 +184,9 @@ export class Host {
     read_line: () => {
       for (;;) {
         this.until(
-          () =>
-            this.fast ||
-            Atomics.load(this.flags, LAYOUT.typedStart) < Atomics.load(this.flags, LAYOUT.typedEnd),
+          () => Atomics.load(this.flags, LAYOUT.typedStart) < Atomics.load(this.flags, LAYOUT.typedEnd),
         )
         const at = Atomics.load(this.flags, LAYOUT.typedStart)
-        if (at >= Atomics.load(this.flags, LAYOUT.typedEnd)) return ''
         const b = textOf(this.shared)[at % LAYOUT.text]
         Atomics.store(this.flags, LAYOUT.typedStart, at + 1)
         if (b === 10) return new TextDecoder().decode(Uint8Array.from(this.partial.splice(0)))

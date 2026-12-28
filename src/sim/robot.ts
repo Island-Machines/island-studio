@@ -130,7 +130,7 @@ export class Robot implements World {
       mj.mj_step(model, data)
       this.luma?.tick()
     }
-    if (model.nq < 7) return
+    if (model.nq < 7 || this.luma?.control.why) return // sliding on the floor is not walking
     const q = data.qpos as Float64Array
     this.distance = Math.max(this.distance, Math.hypot(q[0] - this.start[0], q[1] - this.start[1]))
     const yaw = this.heading()
@@ -177,6 +177,11 @@ export class Robot implements World {
       if (Math.hypot(x - ax - t * dx, y - ay - t * dy) < 0.0125) return true
     }
     return false
+  }
+
+  /** The angle of a joint in degrees */
+  joint(name: string) {
+    return Number(this.luma?.command('angle', { joint: name }).value)
   }
 
   /** Place and turn of every body: x y z, w x y z */

@@ -373,10 +373,6 @@
   ],
   "worlds": [
     {
-      "id": "open-floor",
-      "name": "Open floor"
-    },
-    {
       "id": "room",
       "name": "Room",
       "boxes": [

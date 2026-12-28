@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { parse, Project } from '../src/shared/format.ts'
 import { type Blocks, generate, type Node, used } from '../src/shared/generate.ts'
-import { all, b, program, root } from './helpers.ts'
+import { all, b, chain, program, root } from './helpers.ts'
 import { python } from './simulate.ts'
 
 type Options = NonNullable<Parameters<typeof python>[2]>
@@ -25,96 +25,83 @@ const translate = (project: ReturnType<typeof read>['project'], blocks: Blocks) 
   return made.code
 }
 
-const wait = (seconds: number) => b('core/wait', { seconds })
-const forever = (...list: Node[]) => b('core/forever', { do: list })
-const led = (name: string, state: string) => b('parts/led-turn', { led: name, state })
-const less = (a: Node, than: number) => b('core/compare', { a, is: '<', b: than })
-const eyes = b('parts/distance', { sensor: 'eyes' })
-const turn = (direction: string, degrees: number) => b('rover/turn', { direction, degrees })
-const line = (sensor: string) => b('parts/line-seen', { sensor })
-const steer = (left: number, right: number) => b('rover/steer', { left, right })
+const luma = (id: string, args: Parameters<typeof b>[1] = {}) => b(`luma-1/${id}`, args)
+const say = (words: string) => b('core/say', { words })
+const walk = (distance: number) => luma('walk', { distance })
+const turn = (direction: string, degrees: number) => luma('turn', { direction: `"${direction}"`, degrees })
+const arms = (side: string, place: string) => luma('arm', { side: `"${side}"`, place: `"${place}"` })
+const number = { var: 'number' }
+const shoulder = '"right shoulder pitch"'
 const dance: Node = { type: 'procedures_callnoreturn', extraState: { name: 'dance' } }
-const knob = b('core/scale', { number: b('parts/knob-read', { knob: 'knob' }), a: 0, b: 100, c: 0, d: 180 })
 
 const solutions: Record<string, [Blocks | string, Options?]> = {
-  blink: [program([forever(b('parts/led-toggle', { led: 'board_led' }), wait(0.3))])],
-  'traffic-light': [
-    program([
-      forever(
-        ...[
-          ['red', 2],
-          ['green', 2],
-          ['yellow', 1],
-        ].flatMap(([l, s]) => [led(l as string, 'HIGH'), wait(s as number), led(l as string, 'LOW')]),
-      ),
-    ]),
-    { seconds: 12 },
-  ],
-  'button-light': [
-    program([
-      forever(
-        b('core/if-else', {
-          condition: b('parts/button-pressed', { button: 'button' }),
-          do: [led('lamp', 'HIGH')],
-          otherwise: [led('lamp', 'LOW')],
-        }),
-      ),
-    ]),
-    { hands: (t) => ({ button: t > 1 && t < 2 ? 1 : 0 }) },
-  ],
-  'knob-arm': [
-    program([forever(b('parts/servo-turn', { servo: 'arm', angle: knob }))]),
-    { hands: (t) => ({ knob: Math.min(100, Math.abs(t - 3) * 60) }) },
-  ],
-  'parking-alarm': [
-    program([
-      forever(
-        wait(0.1),
-        b('core/plot', { value: eyes, name: 'distance' }),
-        b('core/if', {
-          condition: less(eyes, 20),
-          do: [b('parts/buzzer-note', { note: '523', buzzer: 'horn', seconds: 0.1 })],
-        }),
-      ),
-    ]),
-    { hands: (t) => ({ eyes: 100 - 40 * t }) },
-  ],
-  square: [
-    program([
-      b('core/repeat', { times: 4, do: [b('rover/go', { direction: '', distance: 30 }), turn('', 90)] }),
-    ]),
-    { seconds: 12 },
-  ],
-  'free-ride': [
-    program([
-      forever(
-        b('rover/drive', { direction: '', speed: 40 }),
-        b('core/if', { condition: less(eyes, 25), do: [turn('', 100)] }),
-      ),
-    ]),
+  hello: [program([say('Hello!'), luma('wave', { side: '"right"' }), say('Nice to meet you')])],
+  'first-steps': [program([walk(100), turn('left', 180), walk(100)]), { seconds: 30 }],
+  square: [program([b('core/repeat', { times: 4, do: [walk(50), turn('left', 90)] })]), { seconds: 45 }],
+  circle: [
+    program([luma('go', { speed: 20, turn: 15 }), b('core/wait', { seconds: 24 }), luma('halt')]),
     { seconds: 30 },
   ],
-  line: [
+  corner: [program([walk(100), turn('left', 90), walk(200)]), { seconds: 30 }],
+  balance: [
     program([
-      forever(
-        b('core/if-else', {
-          condition: line('left_line'),
-          do: [steer(0, 35)],
-          otherwise: [
+      arms('both', 'out'),
+      walk(150),
+      b('core/if-else', {
+        condition: luma('fallen'),
+        do: [say('Ouch!')],
+        otherwise: [say('Still standing')],
+      }),
+    ]),
+    { seconds: 20 },
+  ],
+  joints: [
+    program(
+      [
+        b('core/count', {
+          number,
+          first: 1,
+          last: 17,
+          do: [
+            luma('joint', {
+              joint: shoulder,
+              angle: b('core/multiply', { a: number, b: 10 }),
+              seconds: 0.5,
+            }),
+            b('core/plot', { value: luma('angle', { joint: shoulder }), name: 'shoulder' }),
+          ],
+        }),
+      ],
+      ['number'],
+    ),
+    { seconds: 15 },
+  ],
+  orders: [
+    program(
+      [
+        b('core/forever', {
+          do: [
+            say('Left or right?'),
+            b('core/set', { variable: { var: 'answer' }, value: b('core/read-typed') }),
             b('core/if-else', {
-              condition: line('right_line'),
-              do: [steer(35, 0)],
-              otherwise: [b('rover/drive', { direction: '', speed: 30 })],
+              condition: b('core/compare', {
+                a: { var: 'answer' },
+                is: '==',
+                b: b('core/word', { words: 'left' }),
+              }),
+              do: [turn('left', 45)],
+              otherwise: [turn('right', 45)],
             }),
           ],
         }),
-      ),
-    ]),
-    { seconds: 30 },
+      ],
+      ['answer'],
+    ),
+    { seconds: 12, typed: 'left\nleft\n' },
   ],
   'own-block': [
     program(
-      [dance, dance],
+      [say('Watch me dance!'), dance, dance],
       [],
       [
         {
@@ -122,10 +109,7 @@ const solutions: Record<string, [Blocks | string, Options?]> = {
           fields: { NAME: 'dance' },
           inputs: {
             STACK: {
-              block: {
-                ...turn('', 45),
-                next: { block: { ...turn('-', 90), next: { block: turn('', 45) } } },
-              },
+              block: chain([arms('both', 'out'), arms('both', 'up'), arms('both', 'down')]),
             },
           },
         },
@@ -133,17 +117,17 @@ const solutions: Record<string, [Blocks | string, Options?]> = {
     ),
     { seconds: 10 },
   ],
-  'hello-luma': [
-    program([
-      b('luma-1/wave', { side: '"right"' }),
-      b('luma-1/walk', { distance: 100 }),
-      b('luma-1/turn', { direction: '"left"', degrees: 180 }),
-      b('luma-1/walk', { distance: 100 }),
-    ]),
-    { seconds: 25 },
-  ],
   'first-code': [
-    'from island import *\nled = LED(32)\nfor i in range(5):\n    led.on()\n    say("Round", i + 1)\n    wait(0.5)\n    led.off()\n    wait(0.5)\n',
+    `from island import *
+
+for i in range(3):
+    robot.arm("right", "up")
+    robot.arm("right", "down")
+    say("Round", i + 1)
+
+robot.walk(0.5)
+`,
+    { seconds: 15 },
   ],
 }
 
@@ -170,42 +154,49 @@ describe.each(Object.entries(all.lessons).filter(([ref]) => ref.startsWith('lear
 )
 
 const examples: Record<string, [Options, (r: Awaited<ReturnType<typeof python>>) => void]> = {
-  'night-light': [
-    { seconds: 1, inputs: { daylight: 30 } },
-    (r) => expect(r.bench.readings().lamp.value).toBeCloseTo(70, 0),
-  ],
-  'reaction-game': [
-    { seconds: 12, hands: (t) => ({ button: t % 3 > 2.5 ? 1 : 0 }) },
-    (r) => expect(r.text).toMatch(/Your time in seconds: \d/),
-  ],
-  'weather-station': [
-    { seconds: 2, inputs: { thermometer: 21 } },
-    (r) => expect(r.bench.readings().screen.text).toEqual(['Temperature', '21.00 C']),
-  ],
-  remote: [
-    { seconds: 6, typed: 'w\nd\nw\n' },
-    (r) => expect([r.robot!.distance > 0.3, r.robot!.turned > 35]).toEqual([true, true]),
-  ],
-  maze: [{ seconds: 60 }, (r) => expect(r.text).toContain('I am out!')],
   patrol: [
     { seconds: 45 },
-    (r) =>
-      expect([
-        r.text.match(/Corner \d/g),
-        r.robot!.turned > 300,
-        r.robot!.luma!.command('fallen', {}).value,
-      ]).toEqual([['Corner 1', 'Corner 2', 'Corner 3', 'Corner 4'], true, false]),
+    (r) => {
+      expect(r.text.match(/Corner \d/g)).toEqual(['Corner 1', 'Corner 2', 'Corner 3', 'Corner 4'])
+      expect(r.robot!.turned).toBeGreaterThan(300)
+    },
   ],
+  remote: [
+    {
+      seconds: 12,
+      typed: [
+        [1, 'w\n'],
+        [4, 'd\n'],
+        [9, 's\n'],
+      ],
+    },
+    (r) => {
+      expect(r.robot!.distance).toBeGreaterThan(0.5)
+      expect(r.robot!.turned).toBeGreaterThan(40)
+      expect(r.robot!.luma!.control.phase).toBe('stand')
+    },
+  ],
+  skittles: [
+    { seconds: 20 },
+    (r) => {
+      const heights = r.robot!.bodies.flatMap((name, i) =>
+        name.startsWith('box_') ? [(r.robot!.data.xpos as Float64Array)[3 * i + 2]] : [],
+      )
+      expect(heights.length).toBe(6)
+      expect(heights.filter((z) => z < 0.14).length).toBeGreaterThan(3) // they lie on their side
+    },
+  ],
+  dance: [{ seconds: 25 }, (r) => expect(r.text).toMatch(/left:-?\d+.*,right:-?\d+/)],
 }
 test.each(Object.entries(all.examples).filter(([ref]) => ref.startsWith('learn/')))(
   '%s runs',
   { timeout: 90_000 },
   async (ref, example) => {
-    const { project, blocks } = read(example.project)
-    if (!blocks) return // the C++ one is compiled in compile.test.ts
+    const { project, blocks, file } = read(example.project)
     const [options, look] = examples[ref.split('/')[1]]
-    const end = await python(project, translate(project, blocks), options)
+    const end = await python(project, blocks ? translate(project, blocks) : file('main.py'), options)
     expect(end.mistake).toBeUndefined()
+    expect(end.robot!.luma!.command('fallen', {}).value).toBe(false)
     look(end)
   },
 )

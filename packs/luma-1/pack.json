@@ -7,7 +7,11 @@
   "author": "Island Machines",
   "about": "The walking robot of Island Machines, with the balance controller and the trained network of the real one.",
   "license": "MIT",
-  "categories": [{ "id": "luma", "name": "Luma-1", "colour": "red" }],
+  "categories": [
+    { "id": "walking", "name": "Walking", "colour": "red" },
+    { "id": "arms", "name": "Arms", "colour": "red" },
+    { "id": "sensing", "name": "Sensing", "colour": "yellow" }
+  ],
   "boards": [
     {
       "id": "luma-1",
@@ -90,7 +94,7 @@
     {
       "id": "walk",
       "text": "walk {distance} cm",
-      "category": "luma",
+      "category": "walking",
       "boards": ["luma-1"],
       "inputs": {
         "distance": { "type": "number", "default": 50 }
@@ -101,7 +105,7 @@
     {
       "id": "turn",
       "text": "turn {direction} {degrees}°",
-      "category": "luma",
+      "category": "walking",
       "boards": ["luma-1"],
       "inputs": {
         "direction": {
@@ -119,7 +123,7 @@
     {
       "id": "go",
       "text": "keep walking at {speed} cm/s and turn right {turn}°/s",
-      "category": "luma",
+      "category": "walking",
       "boards": ["luma-1"],
       "inputs": {
         "speed": { "type": "number", "default": 20 },
@@ -131,7 +135,7 @@
     {
       "id": "halt",
       "text": "stop walking",
-      "category": "luma",
+      "category": "walking",
       "boards": ["luma-1"],
       "python": "robot.halt()",
       "help": "Puts both feet down and stands."
@@ -139,7 +143,7 @@
     {
       "id": "arm",
       "text": "move {side} {place}",
-      "category": "luma",
+      "category": "arms",
       "boards": ["luma-1"],
       "inputs": {
         "side": {
@@ -161,12 +165,12 @@
         }
       },
       "python": "robot.arm({side}, {place})",
-      "help": "Works in the simulator. The arms of the real Luma-1 cannot be moved from Studio yet."
+      "help": "Up and forward pull Luma-1 out of balance while it walks. The arms of the real Luma-1 cannot be moved from Studio yet."
     },
     {
       "id": "wave",
       "text": "wave with the {side} arm",
-      "category": "luma",
+      "category": "arms",
       "boards": ["luma-1"],
       "inputs": {
         "side": {
@@ -183,12 +187,12 @@
           "def wave(side):\n    robot.arm(side, \"up\")\n    for _ in range(3):\n        robot.move(side + \" elbow\", 40, 0.4)\n        robot.move(side + \" elbow\", -20, 0.4)\n    robot.arm(side, \"down\")"
         ]
       },
-      "help": "Works in the simulator. The arms of the real Luma-1 cannot be moved from Studio yet."
+      "help": "Let Luma-1 stand while it waves, or it may fall. The arms of the real Luma-1 cannot be moved from Studio yet."
     },
     {
       "id": "joint",
       "text": "move {joint} to {angle}° in {seconds} seconds",
-      "category": "luma",
+      "category": "arms",
       "boards": ["luma-1"],
       "inputs": {
         "joint": {
@@ -215,7 +219,7 @@
     {
       "id": "angle",
       "text": "angle of {joint}",
-      "category": "luma",
+      "category": "sensing",
       "shape": "value",
       "gives": "number",
       "boards": ["luma-1"],
@@ -241,11 +245,36 @@
     {
       "id": "fallen",
       "text": "Luma-1 has fallen",
-      "category": "luma",
+      "category": "sensing",
       "shape": "value",
       "gives": "boolean",
       "boards": ["luma-1"],
       "python": "robot.fallen"
+    }
+  ],
+  "worlds": [
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "boxes": [
+        { "at": [-0.7, 0], "size": [0.05, 1.25, 0.5] },
+        { "at": [0.85, -0.6], "size": [3.1, 0.05, 0.5] },
+        { "at": [0.2, 0.6], "size": [1.8, 0.05, 0.5] },
+        { "at": [1.1, 1.25], "size": [0.05, 1.35, 0.5] },
+        { "at": [2.4, 0.65], "size": [0.05, 2.55, 0.5] }
+      ]
+    },
+    {
+      "id": "skittles",
+      "name": "Skittles",
+      "boxes": [
+        { "at": [1.4, 0], "size": [0.08, 0.08, 0.36], "loose": true },
+        { "at": [1.56, -0.09], "size": [0.08, 0.08, 0.36], "loose": true },
+        { "at": [1.56, 0.09], "size": [0.08, 0.08, 0.36], "loose": true },
+        { "at": [1.72, -0.18], "size": [0.08, 0.08, 0.36], "loose": true },
+        { "at": [1.72, 0], "size": [0.08, 0.08, 0.36], "loose": true },
+        { "at": [1.72, 0.18], "size": [0.08, 0.08, 0.36], "loose": true }
+      ]
     }
   ]
 }

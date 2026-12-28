@@ -435,6 +435,17 @@
       "python": "read_line()"
     },
     {
+      "id": "word",
+      "text": "the word {words}",
+      "category": "text",
+      "shape": "value",
+      "gives": "text",
+      "inputs": { "words": { "type": "text", "default": "yes" } },
+      "arduino": "{words}",
+      "python": "{words}",
+      "help": "For questions such as: is the typed line the word yes?"
+    },
+    {
       "id": "set",
       "text": "set {variable} to {value}",
       "category": "variables",
@@ -509,5 +520,6 @@
       "python": "measure_pin({pin})",
       "help": "Measures the voltage on a pin. No voltage gives 0. Full voltage gives 1023 on an Arduino Uno and 4095 on an ESP32."
     }
-  ]
+  ],
+  "worlds": [{ "id": "open-floor", "name": "Open floor" }]
 }

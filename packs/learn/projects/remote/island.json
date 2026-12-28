@@ -1,9 +1,8 @@
 {
   "format": 1,
-  "name": "Drive from the console",
-  "board": "rover/rover",
+  "name": "Remote control",
+  "board": "luma-1/luma-1",
   "mode": "blocks",
   "parts": [],
-  "world": "rover/room",
   "packs": {}
 }
