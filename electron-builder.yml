@@ -30,7 +30,19 @@ extraResources:
     to: vendor/blockly
   - from: node_modules/pyodide
     to: vendor/pyodide
-    filter: ['*.mjs', '*.wasm', '*.zip', '*.json', LICENSE*]
+    filter: ['*.mjs', '*.wasm', '*.zip', '*.json']
+  # Everybody's licenses. Vite lists those of the code it packs. MuJoCo and Pyodide come from npm without theirs.
+  - from: assets/licenses
+    to: licenses
+  - from: out/ui/licenses.md
+    to: licenses/window.md
+  - from: out/main/licenses.md
+    to: licenses/main.md
+  - from: node_modules
+    to: licenses
+    filter:
+      - '{@fontsource*/*,ssh2,asn1,bcrypt-pbkdf,safer-buffer,tweetnacl}/LICENSE'
+      - monaco-editor/ThirdPartyNotices.txt
 linux:
   executableName: island-studio
   category: Education
