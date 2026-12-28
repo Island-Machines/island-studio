@@ -2,7 +2,7 @@ import { IconBlocks, IconHome, IconPuzzle, IconSchool, IconSettings, IconX } fro
 import { useEffect, useRef, useState } from 'react'
 import type { Preview } from '../shared/api.ts'
 import { Button, Dialog, Field, type Icon, IconButton, Text } from './kit.tsx'
-import { check, idle, leave, listen, run, stop } from './run.ts'
+import { idle, listen, run, stop } from './run.ts'
 import Addons, { Import } from './screens/addons.tsx'
 import Home from './screens/home.tsx'
 import Learn from './screens/learn.tsx'
@@ -41,7 +41,7 @@ function Rail() {
     </nav>
   )
 }
-/** What runs on a real board or robot goes on while you look at another screen. Its Stop button comes along. */
+/** What runs on a real robot goes on while you look at another screen. Its Stop button comes along. */
 function Live() {
   const { screen, target, work } = useStore()
   if (screen === 'program' || target === 'sim' || idle()) return null
@@ -88,7 +88,7 @@ function Notes() {
 }
 /** Questions that come from somewhere deeper than a button */
 function Questions() {
-  const { prompt, password, install } = useStore()
+  const { prompt, password } = useStore()
   const [text, setText] = useState('')
   useEffect(() => setText(prompt?.value ?? ''), [prompt, password])
   if (prompt) {
@@ -147,26 +147,6 @@ function Questions() {
         </Field>
       </Dialog>
     )
-  if (install)
-    return (
-      <Dialog
-        title="Get the Arduino tools?"
-        onClose={() => install(false)}
-        foot={
-          <>
-            <Button onClick={() => install(false)}>Not now</Button>
-            <Button tone="signal" onClick={() => install(true)}>
-              Download
-            </Button>
-          </>
-        }
-      >
-        <p>
-          To compile C++ and to upload to a board, Studio uses the official arduino-cli. It comes from
-          Arduino, about 15 MB. Studio checks its fingerprint and keeps it in its own folder.
-        </p>
-      </Dialog>
-    )
   return null
 }
 
@@ -178,7 +158,6 @@ export default function App() {
   useEffect(() => {
     listen()
     call('info').then(learnInfo, (e) => setFailed((e as Error).message))
-    void call('watchPorts')
     const keys = (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey
       const act =
@@ -190,9 +169,7 @@ export default function App() {
             ? run
             : ctrl && e.key === '.'
               ? stop
-              : ctrl && e.key.toLowerCase() === 'r'
-                ? check
-                : undefined
+              : undefined
       if (ctrl && e.key.toLowerCase() === 's') {
         e.preventDefault()
         if (get().open) void save().then(() => note('Saved. Studio also does this by itself.'))
@@ -212,6 +189,7 @@ export default function App() {
         note('Another program changed the files of this project. You see the new version.')
       }
     }
+    const leave = () => void save()
     addEventListener('keydown', keys)
     addEventListener('focus', back)
     addEventListener('beforeunload', leave)

@@ -1,17 +1,14 @@
 // Runs programs in the simulator. A program blocks its thread, so the host moves time along while it waits.
 import type { PyodideInterface } from 'pyodide'
-import { fits, pinList } from '../shared/generate.ts'
-import type { Bench, Goals } from './bench.ts'
-import type { Chip } from './chip.ts'
+import type { Goals } from './goals.ts'
 import type { Robot } from './robot.ts'
 
 /** Memory the window and the running program share. The window cannot send messages to a program that is busy. */
-export const LAYOUT = { typedEnd: 0, typedStart: 1, slow: 2, inputs: 8, parts: 64, text: 4096 }
+export const LAYOUT = { typedEnd: 0, typedStart: 1, slow: 2, never: 3, flags: 4, text: 4096 }
 export const memory = (make: typeof SharedArrayBuffer | typeof ArrayBuffer = SharedArrayBuffer) =>
-  new make((LAYOUT.inputs + LAYOUT.parts) * 4 + LAYOUT.text)
-export const inputsOf = (m: ArrayBufferLike) => new Int32Array(m, LAYOUT.inputs * 4, LAYOUT.parts)
-export const flagsOf = (m: ArrayBufferLike) => new Int32Array(m, 0, LAYOUT.inputs)
-const textOf = (m: ArrayBufferLike) => new Uint8Array(m, (LAYOUT.inputs + LAYOUT.parts) * 4, LAYOUT.text)
+  new make(LAYOUT.flags * 4 + LAYOUT.text)
+export const flagsOf = (m: ArrayBufferLike) => new Int32Array(m, 0, LAYOUT.flags)
+const textOf = (m: ArrayBufferLike) => new Uint8Array(m, LAYOUT.flags * 4, LAYOUT.text)
 
 /** Called by the window: hands a typed line to the program. */
 export function typeInto(m: ArrayBufferLike, text: string) {
@@ -25,19 +22,12 @@ export interface Listener {
   frame(line: number): void
 }
 const TICK = 0.002
-const jobs = {
-  digital: 'be switched',
-  input: 'be read',
-  pwm: 'dim, play tones or move a servo',
-  analog: 'measure a voltage',
-}
 
 export class Host {
   line = 0
-  private bench: Bench
-  private robot?: Robot
-  private goals?: Goals
-  private chip?: Chip
+  time = 0
+  private robot: Robot
+  private goals: Goals
   private shared: ArrayBufferLike
   private flags: Int32Array
   private listener: Listener
@@ -51,52 +41,45 @@ export class Host {
   private fast: boolean
   /** The lines that count as a step. Left out: every line. */
   private steps?: Set<number>
-  /** Pins that were asked before and can do the job */
-  private able = new Set<string>()
 
   constructor(
-    bench: Bench,
+    robot: Robot,
+    goals: Goals,
     shared: ArrayBufferLike,
     listener: Listener,
-    options: { robot?: Robot; goals?: Goals; chip?: Chip; fast?: boolean; steps?: number[] } = {},
+    options: { fast?: boolean; steps?: number[] } = {},
   ) {
-    this.bench = bench
+    this.robot = robot
+    this.goals = goals
     this.shared = shared
     this.flags = flagsOf(shared)
     this.listener = listener
-    this.robot = options.robot
-    this.goals = options.goals
-    this.chip = options.chip
     this.fast = !!options.fast
     this.steps = options.steps && new Set(options.steps)
   }
   start() {
-    this.zero = performance.now() / 1000 - this.bench.time
+    this.zero = performance.now() / 1000 - this.time
   }
 
   // ---- time
   private step() {
-    if (this.chip) {
-      const typed = this.take()
-      if (typed.length) this.chip.type(new TextDecoder().decode(typed))
-      this.chip.run(TICK)
-    } else this.bench.advance(TICK)
-    if (this.goals && this.bench.time - this.looked >= 0.01) {
-      this.looked = this.bench.time
-      this.goals.look(this.bench)
+    this.time += TICK
+    this.robot.step(this.time)
+    if (this.time - this.looked >= 0.01) {
+      this.looked = this.time
+      this.goals.look(this.robot)
     }
   }
   /** Brings the simulated time up to the clock on the wall. */
   private sync() {
-    const { bench } = this
     if (this.fast) {
       // Pretend every request costs a little time, so that loops without a wait still move on.
       if (++this.count % 40 === 0) this.step()
       return
     }
     const now = performance.now() / 1000
-    if (now - this.zero - bench.time > 0.25) this.zero = now - bench.time - 0.05 // too slow for real time: slow motion, no jump
-    while (bench.time + TICK <= now - this.zero) this.step()
+    if (now - this.zero - this.time > 0.25) this.zero = now - this.time - 0.05 // too slow for real time: slow motion, no jump
+    while (this.time + TICK <= now - this.zero) this.step()
     if (now - this.drawn > 1 / 60) this.draw(now)
   }
   draw(now = performance.now() / 1000) {
@@ -105,16 +88,7 @@ export class Host {
     this.out = ''
     this.listener.frame(this.line)
   }
-  /** Everything that was typed since the last time */
-  private take() {
-    const [from, to] = [
-      Atomics.load(this.flags, LAYOUT.typedStart),
-      Atomics.load(this.flags, LAYOUT.typedEnd),
-    ]
-    Atomics.store(this.flags, LAYOUT.typedStart, to)
-    return Uint8Array.from({ length: to - from }, (_, i) => textOf(this.shared)[(from + i) % LAYOUT.text])
-  }
-  /** Lets the world go on without a program: a chip runs by itself, and a robot still has to keep its balance. */
+  /** Lets the world go on without a program: a robot still has to keep its balance. */
   live(): never {
     for (;;) this.until(() => false)
   }
@@ -123,54 +97,18 @@ export class Host {
       if (this.fast) this.step()
       else {
         this.sync()
-        if (!done()) Atomics.wait(this.flags, LAYOUT.inputs - 1, 0, 2)
+        if (!done()) Atomics.wait(this.flags, LAYOUT.never, 0, 2)
       }
     }
   }
 
-  /** Refuses what the pins of a real computer refuse, so that a program that works here works there too. */
-  private use(pin: string, job: keyof typeof jobs) {
-    this.sync()
-    const { board } = this.bench
-    if (board.language !== 'python' || this.able.has(job + pin)) return // blocks for an Arduino are checked before they run
-    const list = pinList(board)
-    const info = list.find((p) => p.label.split(':')[0] === pin)
-    if (list.length && !(info && fits(info, job))) {
-      const others = list
-        .filter((p) => fits(p, job) && !p.can.has('careful'))
-        .map((p) => p.label)
-        .sort(new Intl.Collator('en', { numeric: true }).compare)
-      const message = others.length
-        ? `Pin ${pin} cannot ${jobs[job]}. These can: ${others.slice(0, 8).join(', ')}.`
-        : `${board.name} has no pin that can ${jobs[job]}.`
-      throw Object.assign(new Error(message), { name: '' }) // without a name, Python shows only the words
-    }
-    this.able.add(job + pin)
-  }
-
   // ---- what the Python library calls
   readonly module = {
-    write: (pin: string, duty: number) => (
-      this.use(pin, duty > 0 && duty < 1 ? 'pwm' : 'digital'),
-      this.bench.write(pin, duty)
-    ),
-    tone: (pin: string, hz: number) => (this.use(pin, 'pwm'), this.bench.tone(pin, hz)),
-    servo: (pin: string, us: number) => (this.use(pin, 'pwm'), this.bench.servo(pin, us)),
-    show: (line: number, text: string) => (this.sync(), this.bench.show(line, text)),
-    read: (pin: string, pullup: boolean) => (this.use(pin, 'input'), this.bench.read(pin, pullup)),
-    measure: (pin: string) => (this.use(pin, 'analog'), this.bench.measure(pin)),
-    distance: (trig: string, echo: string) => (
-      this.use(trig, 'digital'),
-      this.use(echo, 'input'),
-      this.bench.distance(trig)
-    ),
-    volts: () => this.bench.board.volts,
-    steps: () => this.bench.board.analogMax,
     wait: (seconds: number) => {
-      const end = this.bench.time + seconds - TICK / 2
-      this.until(() => this.bench.time >= end)
+      const end = this.time + seconds - TICK / 2
+      this.until(() => this.time >= end)
     },
-    seconds: () => (this.sync(), this.bench.time),
+    seconds: () => (this.sync(), this.time),
     typed: () => {
       this.sync()
       for (
@@ -193,11 +131,9 @@ export class Host {
         this.partial.push(b)
       }
     },
-    robot_kind: () => (this.robot?.luma ? 'luma' : ''),
     robot: (command: string, args: string) => {
       this.sync()
       try {
-        if (!this.robot?.luma) throw new Error('This project has no robot that can do that.')
         const r = this.robot.luma.command(command, JSON.parse(args))
         if (r.busy) this.until(() => !r.busy!())
         return JSON.stringify({ value: r.value })
@@ -215,7 +151,7 @@ export class Host {
     },
   }
   text(text: string) {
-    this.goals?.hear(text)
+    this.goals.hear(text)
     this.out += text
     if (this.fast || performance.now() / 1000 - this.drawn > 1 / 60) this.draw()
   }
@@ -227,18 +163,18 @@ const HOME = '/home/pyodide/project'
 // Runs main.py the way Python itself would, and reports mistakes with the line of the person's own file.
 const RUNNER = `
 import builtins, json, linecache, os, sys, time, traceback
-import _island_simulator as board
+import _island_simulator as studio
 
 def input_(prompt=""):
     if prompt:
         print(prompt, end="", flush=True)
-    return board.read_line()
+    return studio.read_line()
 
 builtins.input = input_
 _epoch = time.time()
-time.sleep = lambda s: board.wait(max(0.0, float(s)))
-time.monotonic = time.perf_counter = board.seconds
-time.time = lambda: _epoch + board.seconds()
+time.sleep = lambda s: studio.wait(max(0.0, float(s)))
+time.monotonic = time.perf_counter = studio.seconds
+time.time = lambda: _epoch + studio.seconds()
 
 def _run(home):
     sys.path[:0] = [home, "${LIB}"]
@@ -248,7 +184,7 @@ def _run(home):
         if frame.f_code.co_filename != main:
             return None
         if event == "line":
-            board.line(frame.f_lineno)
+            studio.line(frame.f_lineno)
         return trace
     try:
         with open(main, encoding="utf-8") as f:

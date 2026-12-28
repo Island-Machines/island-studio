@@ -1,4 +1,4 @@
-// Runs programs on a Jetson, a Raspberry Pi or a robot over SSH.
+// Runs programs on a real robot over SSH.
 import { createHash } from 'node:crypto'
 import { Client, type ClientChannel } from 'ssh2'
 
@@ -7,7 +7,7 @@ export interface Target {
   port: number
   user: string
   password: string
-  /** Fingerprint of the computer, remembered from the first visit */
+  /** Fingerprint of the robot, remembered from the first visit */
   key?: string
 }
 export interface Ending {
@@ -54,12 +54,6 @@ for d in "$ISLAND_MOVEMENT" ~/*/movement; do
 done
 echo "Its movement program is not on this computer." >&2; exit 3`
 
-/** JetPack 6 left many pins without any output, until NVIDIA mended it in Jetson Linux 36.5. */
-export const pinTrouble = (release = '') =>
-  /^# R36 .*REVISION: [0-4]\./.test(release)
-    ? '. Its pins may stay off until you update it to JetPack 6.2.2 or newer'
-    : ''
-
 export class Computer {
   private client?: Client
   private channel?: ClientChannel
@@ -77,7 +71,7 @@ export class Computer {
         if (stranger)
           fail(
             new Error(
-              `This is not the computer you saved: ${t.host} shows another fingerprint. If you set it up again, remove it in Studio and add it once more.`,
+              `This is not the robot you saved: ${t.host} shows another fingerprint. If you set it up again, remove it in Studio and add it once more.`,
             ),
           )
         else if (e.level === 'client-authentication')
@@ -87,7 +81,7 @@ export class Computer {
         else
           fail(
             new Error(
-              `There is no answer from ${t.host}. Is it on, and in the same network? A Jetson on a USB cable is at 192.168.55.1.`,
+              `There is no answer from ${t.host}. Is the robot on, and in the same network? On a USB cable it is at 192.168.55.1.`,
             ),
           )
       })
@@ -124,30 +118,24 @@ export class Computer {
     )
   }
 
-  /** Says what kind of computer this is. */
+  /** Says what kind of computer is in the robot. */
   async test(t: Target, meet: (key: string) => void) {
     const c = await this.connect(t, meet)
     try {
       const r = await this.command(
         c,
-        `cat /proc/device-tree/model 2>/dev/null | tr -d '\\0'; echo; python3 --version; head -1 /etc/nv_tegra_release 2>/dev/null`,
+        `cat /proc/device-tree/model 2>/dev/null | tr -d '\\0'; echo; python3 --version`,
       )
-      const [model, python, release] = r.out.split('\n').map((l) => l.trim())
+      const [model, python] = r.out.split('\n').map((l) => l.trim())
       if (!/^Python 3\.(9|\d\d)/.test(python ?? ''))
         throw new Error('This computer has no Python 3.9 or newer, which programs need.')
-      return `${model || 'Computer'}, ${python}${pinTrouble(release)}`
+      return `${model || 'Computer'}, ${python}`
     } finally {
       c.end()
     }
   }
 
-  async run(
-    t: Target,
-    meet: (key: string) => void,
-    robot: string,
-    files: Record<string, Uint8Array>,
-    hear: Hear,
-  ) {
+  async run(t: Target, meet: (key: string) => void, files: Record<string, Uint8Array>, hear: Hear) {
     this.close()
     this.asked = false
     const c = (this.client = await this.connect(t, meet))
@@ -163,9 +151,8 @@ export class Computer {
       this.close()
       return hear.ended({})
     }
-    const kind = /^[a-z0-9-]*$/.test(robot) ? robot : ''
     await new Promise<void>((done, fail) =>
-      c.exec(`ISLAND_ROBOT=${kind} python3 -u ~/${FOLDER}/run.py`, (e, ch) => {
+      c.exec(`python3 -u ~/${FOLDER}/run.py`, (e, ch) => {
         if (e) return fail(e)
         this.channel = ch
         let why: Ending = {}
@@ -188,7 +175,7 @@ export class Computer {
             why = {
               message:
                 code === null
-                  ? 'The connection to the computer was lost. The program there ends by itself.'
+                  ? 'The connection to the robot was lost. The program there ends by itself.'
                   : trouble.trim().split('\n').at(-1) || 'The program ended with an error.',
             }
           this.close()
@@ -227,7 +214,7 @@ export class Computer {
       c.end()
     }
   }
-  /** Asks the program to end. It gets a few seconds to plant its feet and switch things off. */
+  /** Asks the program to end. It gets a few seconds, so that the robot can plant its feet. */
   stop() {
     this.asked = true // `run` looks at this when the program is still on its way
     if (!this.channel) return

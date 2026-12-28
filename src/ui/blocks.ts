@@ -2,9 +2,9 @@
 import * as Blockly from 'blockly/core'
 import 'blockly/blocks'
 import * as English from 'blockly/msg/en'
-import type { Block, Board, Catalog, Colour, Input } from '../shared/format.ts'
-import { type Blocks, fits, type Node, pinList } from '../shared/generate.ts'
-import { addPart, boardOf, get, set, usesOf } from './store.ts'
+import type { Block, Catalog, Colour, Input } from '../shared/format.ts'
+import type { Blocks, Node } from '../shared/generate.ts'
+import { get, set } from './store.ts'
 
 Blockly.setLocale({
   ...English,
@@ -103,67 +103,8 @@ export class Flyout extends Blockly.VerticalFlyout {
   override readonly MARGIN = 18
 }
 
-// ---- fields that know the project
-/** A dropdown with the parts of one kind that are on the board. */
-export class PartField extends Blockly.FieldDropdown {
-  ref: string
-  constructor(ref: string) {
-    // The list needs `ref`, so the options come after it.
-    super(Blockly.Field.SKIP_SETUP)
-    this.ref = ref
-    this.setOptions(() => this.list())
-  }
-  static override fromJson(o: object) {
-    return new PartField((o as { part: string }).part)
-  }
-  private list(): Blockly.MenuOption[] {
-    const part = get().all.parts[this.ref]
-    const kind = part?.name ?? 'part'
-    const uses = usesOf().filter((u) => u.part === this.ref)
-    const now = this.getValue()
-    const list: Blockly.MenuOption[] = uses.map((u) => [u.name, u.id])
-    if (now && now !== '+' && !uses.some((u) => u.id === now)) list.unshift([`${now} (missing)`, now])
-    if (!list.length) list.push([kind, ''])
-    if (!this.getSourceBlock()?.isInFlyout)
-      list.push([
-        `Add ${/^[aeiou]/i.test(kind) || /^(LED|LCD)/.test(kind) ? 'an' : 'a'} ${kind[1] === kind[1]?.toUpperCase() ? kind : kind.toLowerCase()}`,
-        '+',
-      ])
-    return list
-  }
-  protected override doClassValidation_(value?: string) {
-    if (value === '+') return addPart(this.ref)?.id ?? null
-    return value ?? null
-  }
-  /** After parts were added, renamed or removed */
-  refresh() {
-    this.getOptions(false)
-    this.doValueUpdate_(this.getValue() ?? '')
-    this.forceRerender()
-  }
-  /** Connects a new block to a part, and puts the part on the board when there is none. */
-  connect() {
-    if (this.getValue()) return
-    const use = usesOf().find((u) => u.part === this.ref) ?? addPart(this.ref)
-    if (use) this.setValue(use.id)
-  }
-}
-Blockly.fieldRegistry.register('field_part', PartField)
-
-const pins = (need: string): Blockly.MenuOption[] => {
-  const board = boardOf()
-  const list = board ? pinList(board).filter((p) => fits(p, need)) : []
-  const easy = list.filter((p) => !p.can.has('careful'))
-  const rest = list.filter((p) => p.can.has('careful'))
-  const options: Blockly.MenuOption[] = [...easy, ...rest].map((p) => [
-    p.can.has('serial') ? `${p.label} (USB)` : p.label,
-    p.label,
-  ])
-  return options.length ? options : [['no pin fits', '']]
-}
-
 // ---- blocks
-export function toJson(type: string, b: Block, colour: Colour, board?: Board) {
+export function toJson(type: string, b: Block, colour: Colour) {
   const names: string[] = []
   const message0 = b.text
     .replace(/%(?=\d)/g, '%%')
@@ -173,13 +114,6 @@ export function toJson(type: string, b: Block, colour: Colour, board?: Board) {
     switch (i.type) {
       case 'choice':
         return { type: 'field_dropdown', name, options: i.options.map((o) => [o.text, o.value]) }
-      case 'part':
-        return { type: 'field_part', name, part: i.part }
-      case 'pin':
-        // Without a list of pins, as on a board you found yourself, any label may be typed.
-        return board && !pinList(board).length
-          ? { type: 'field_input', name, text: '2' }
-          : { type: 'field_dropdown', name, options: pins(i.needs) }
       case 'variable':
         return { type: 'field_variable', name, variable: i.default }
       case 'blocks':
@@ -201,12 +135,12 @@ export function toJson(type: string, b: Block, colour: Colour, board?: Board) {
         }
   return { type, message0, args0, inputsInline: true, style: colour, tooltip: b.help ?? '', ...shape }
 }
-export function define(all: Catalog, board?: Board) {
+export function define(all: Catalog) {
   for (const [type, b] of Object.entries(all.blocks)) {
     const colour = all.categories[b.category]?.colour ?? 'grey'
     Blockly.Blocks[type] = {
       init(this: Blockly.BlockSvg) {
-        this.jsonInit(toJson(type, b, colour, board))
+        this.jsonInit(toJson(type, b, colour))
         this.addClass?.(`ink-${colour}`)
       },
     }
@@ -283,22 +217,12 @@ export function entry(type: string, b: Block): Entry {
   }
   return { kind: 'block', type, inputs }
 }
-/** The blocks that make sense for this board */
-export function offered(all: Catalog, ref: string): [string, Block][] {
-  const board = all.boards[ref]
-  if (!board) return []
-  return Object.entries(all.blocks).filter(
-    ([, b]) =>
-      b.shape !== 'start' &&
-      (!b.boards || b.boards.includes(ref)) &&
-      (b[board.language] ?? b.python ?? b.arduino) !== undefined,
-  )
-}
-const last = ['core/control', 'core/logic', 'core/math', 'core/text', 'core/variables', 'mine', 'core/pins']
-export function toolbox(all: Catalog, ref: string) {
+/** Everything but the start, which every program has already */
+const offered = (all: Catalog) => Object.entries(all.blocks).filter(([, b]) => b.shape !== 'start')
+const last = ['core/control', 'core/logic', 'core/math', 'core/text', 'core/variables', 'mine']
+export function toolbox(all: Catalog) {
   const groups = new Map<string, [string, Block][]>()
-  for (const [type, b] of offered(all, ref))
-    groups.set(b.category, [...(groups.get(b.category) ?? []), [type, b]])
+  for (const [type, b] of offered(all)) groups.set(b.category, [...(groups.get(b.category) ?? []), [type, b]])
   const mine = { key: 'mine', name: 'My blocks', colour: 'white' as Colour, more: { custom: 'PROCEDURE' } }
   const rows = [...groups].flatMap(([key, list]) => {
     const c = all.categories[key]
@@ -309,10 +233,11 @@ export function toolbox(all: Catalog, ref: string) {
       name: c?.name ?? key,
       colour: c?.colour ?? ('grey' as Colour),
       more: key === 'core/variables' ? { custom: 'VARIABLES' } : { contents },
-      robot: list.some(([, b]) => b.boards),
     }
   })
-  const place = (r: { key: string; robot?: boolean }) => (r.robot ? -1 : last.indexOf(r.key) + 1)
+  // The blocks of the robot come first, then those of add-ons, and at the end what every program needs.
+  const place = ({ key }: { key: string }) =>
+    all.packs[key.split('/')[0]]?.robots.length ? -1 : last.indexOf(key) + 1
   return {
     kind: 'categoryToolbox',
     contents: [...rows, mine]
@@ -328,10 +253,8 @@ export function toolbox(all: Catalog, ref: string) {
 }
 /** My blocks: those of this program first, then those from add-ons that chose this place. */
 export const myBlocksMenu = (ws: Blockly.WorkspaceSvg) => {
-  const { all, open } = get()
-  const more = offered(all, open!.project.board).filter(
-    ([, b]) => all.categories[b.category]?.name === 'My blocks',
-  )
+  const { all } = get()
+  const more = offered(all).filter(([, b]) => all.categories[b.category]?.name === 'My blocks')
   return [
     ...Blockly.Procedures.flyoutCategory(ws),
     ...more.map(([type, b]) => entry(type, b)),
@@ -353,23 +276,19 @@ export function variablesMenu(ws: Blockly.WorkspaceSvg): Blockly.utils.toolbox.F
   ] as Blockly.utils.toolbox.FlyoutDefinition
 }
 /** Finds blocks by the words on them, their help and their category. */
-export function find(all: Catalog, ref: string, words: string): Entry[] {
+export function find(all: Catalog, words: string): Entry[] {
   const want = words.toLowerCase().split(/\s+/).filter(Boolean)
   const texts = ([type, b]: [string, Block]) => {
     const plain = b.text.replace(/\{(\w+)\}/g, (_, k: string) => {
       const i = b.inputs[k]
-      return i.type === 'part'
-        ? (all.parts[i.part]?.name ?? k)
-        : i.type === 'choice'
-          ? i.options.map((o) => o.text).join(' ')
-          : k
+      return i.type === 'choice' ? i.options.map((o) => o.text).join(' ') : k
     })
     return [
       plain.toLowerCase(),
       `${type} ${b.help ?? ''} ${all.categories[b.category]?.name ?? ''}`.toLowerCase(),
     ]
   }
-  return offered(all, ref)
+  return offered(all)
     .map((x) => ({ x, text: texts(x) }))
     .filter(({ text }) => want.every((w) => text.some((t) => t.includes(w))))
     .sort(

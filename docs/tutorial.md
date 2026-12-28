@@ -1,116 +1,97 @@
 # Tutorial
 
-This takes you from a blinking light to a robot that finds its own way, and then to boards and blocks of your own. All you need is a computer: everything runs in the simulator, and the text tells you when real hardware comes in.
+This takes you from the first step of a walking robot to blocks and Python of your own. All you need is a computer: everything runs in the simulator, and the text tells you when the real robot comes in.
 
 1. [Open Studio](#1-open-studio)
-2. [Make a light blink](#2-make-a-light-blink)
-3. [Run it on a real Arduino](#3-run-it-on-a-real-arduino)
-4. [Read a sensor and draw a curve](#4-read-a-sensor-and-draw-a-curve)
-5. [Drive a robot](#5-drive-a-robot)
+2. [Let Luma-1 walk](#2-let-luma-1-walk)
+3. [Walk a square](#3-walk-a-square)
+4. [Keep it on its feet](#4-keep-it-on-its-feet)
+5. [See a movement as a curve](#5-see-a-movement-as-a-curve)
 6. [Give a few blocks a name](#6-give-a-few-blocks-a-name)
-7. [Write code](#7-write-code)
-8. [Walk with Luma-1](#8-walk-with-luma-1)
-9. [Add your own blocks, parts and boards](#9-add-your-own-blocks-parts-and-boards)
-10. [Share what you made](#10-share-what-you-made)
+7. [Write Python](#7-write-python)
+8. [Make blocks for all your projects](#8-make-blocks-for-all-your-projects)
+9. [Share what you made](#9-share-what-you-made)
+10. [Run it on the real robot](#10-run-it-on-the-real-robot)
 11. [When something goes wrong](#11-when-something-goes-wrong)
 
 ## 1. Open Studio
 
-![The Home screen with the boards and robots](images/home.png)
+![The Home screen with the robot and your projects](images/home.png)
 
 On the left are five places:
 
-| Place        | What it is for                                               |
-| ------------ | ------------------------------------------------------------ |
-| **Home**     | Start something new, or open one of your projects            |
-| **Program**  | Build the project that is open, and run it                   |
-| **Learn**    | Eleven short lessons, and finished programs to take apart    |
-| **Add-ons**  | Boards, parts, blocks and Arduino libraries                  |
-| **Settings** | Light or dark, text size, the computers your programs run on |
+| Place        | What it is for                                         |
+| ------------ | ------------------------------------------------------ |
+| **Home**     | Start something new, or open one of your projects      |
+| **Program**  | Build the project that is open, and run it             |
+| **Learn**    | Ten short lessons, and finished programs to take apart |
+| **Add-ons**  | Blocks of your own, and blocks from others             |
+| **Settings** | Light or dark, text size, your real robots             |
 
 Everything saves itself. Your projects are ordinary folders in `Island Studio/Projects` in your home folder.
 
-**Do you like to be led by the hand?** Open **Learn** and begin with _Make a light blink_. Each lesson tells you what to do and ticks off every goal you reach.
+**Do you like to be led by the hand?** Open **Learn** and begin with _Say hello_. Each lesson tells you what to do and ticks off every goal you reach.
 
 ![A lesson beside a program](images/lesson.png)
 
-## 2. Make a light blink
+## 2. Let Luma-1 walk
 
-1. On **Home**, press **Arduino Uno**. Give the project a name, choose **Blocks** and press **Start**.
-2. A small program is waiting for you. Press **Run**. The light on the board blinks, and in the program you see which block runs at this moment.
-3. Read it from top to bottom: **when the program starts**, do this **forever**: **switch Board LED over**, then **wait 0.5 seconds**. Everything you hang under the start block runs in this order.
-4. Change the 0.5 to 0.1 and press **Run** again.
-5. Now add something of your own. Open **Lights and sound** and drag **play C4 on Buzzer for 0.5 seconds** under the wait block. A buzzer appears beside the board by itself. Run it, and you hear it.
+Luma-1 is a humanoid robot, 95 cm tall. In the simulator it keeps its balance with the same trained controller as the real one.
+
+1. On **Home**, press **New project**. Type a name, choose **Blocks** and press **Start**.
+2. A small program is waiting for you. Press **Run**. Luma-1 walks half a metre and waves, and in the program you see which block runs at this moment.
+3. Read it from top to bottom: **when the program starts**, **walk 50 cm**, then **wave with the right arm**. Everything you hang under the start block runs in this order. Each block waits until the one before it is done.
+4. Change the 50 to 100 and press **Run** again. Below the robot you read how far it is from its start.
+5. Now add something of your own. Open **Text** and drag **say Hello!** under the last block. Write what you like. The words appear in the **Console**, below your program.
 
 Two things are worth trying now:
 
-- **Slow**, above the board, runs the program in slow motion.
-- **Code**, below the program, shows the same program as Arduino C++. It changes with every block you move.
+- **Slow**, above the robot, runs the program in slow motion.
+- **Code**, below the program, shows the same program in Python. It changes with every block you move.
 
 Press **Stop** when you have seen enough. To find a block without opening the lists, type a word into **Find a block**. To throw a block away, drag it into the bin.
 
-## 3. Run it on a real Arduino
+## 3. Walk a square
 
-1. The first time, open the list next to **Stop**, which says **Simulator**, and choose **Get the tools for the Arduino Uno**. That needs an internet connection and takes a few minutes. After that, Studio works offline.
-2. Connect the board with a USB cable. Studio tells you when it sees it. Press **Run programs on it**, or choose the board in the same list.
-3. Press **Run**.
+1. Drag **wave with the right arm** into the bin. The blocks below it go along.
+2. Open **Walking** and hang **turn left 90°** under **walk 100 cm**. That is one side and one corner.
+3. Drag **repeat 10 times** from **Control** to the start of the stack, just under the orange block. It takes the other two inside.
+4. A square has four sides. Change the 10 to 4 and press **Run**.
 
-Studio translates the program, sends it to the board and shows what it says in the **Console**. The program stays on the board, also after you unplug it. It starts again whenever the board gets power.
+You can look at the robot from every side: drag the picture with the mouse, and zoom with the wheel. The small button in its corner brings the first view back.
 
-**Stop** puts an empty program on the board, so that nothing keeps moving. It also ends a program the board still has from another day. The empty program needs a few seconds to get there. So put a robot with wheels on a box for its first try, with the wheels in the air. If you only open another project, the board goes on with the program it has.
+Above the robot you choose its world. In **Hallway** it has to find the way around a corner, in **Skittles** there are light boxes to push over. Other worlds come with [add-ons](add-ons.md#worlds).
 
-> Choose **Simulator** in the same list to go back. A good habit: try it there first, then on the real thing.
+![Luma-1 walks through a hallway](images/hallway.png)
 
-A new Raspberry Pi Pico needs one thing more: hold its button **BOOTSEL** while you plug it in. It then shows up as **UF2 Board**. After its first program you can leave the button alone.
+## 4. Keep it on its feet
 
-## 4. Read a sensor and draw a curve
+Luma-1 really balances, so it can really fall. This is good to know:
 
-1. Start a new project for the Arduino Uno. Drag **switch Board LED over** into the bin. The block below it goes along.
-2. Press **Add part** on the right and choose **Knob**. Studio picks a pin that can measure and marks it on the board.
-3. Press the small plug beside its name. There you read which leg goes where.
-4. Put **plot 0 as value** from **Text** inside **forever**, and **wait 1 seconds** from **Control** under it. Change the 1 to 0.1.
-5. Drop **position of Knob in %** from **Sensors** on the 0, and write _knob_ in place of _value_.
-6. Press **Run**, open the **Plotter** below and move the slider of the knob.
+| What                   | How it is                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| Arms are heavy         | With both arms up or forward it falls when it walks. To the side and down work well                |
+| Waving                 | Let it stand while it waves                                                                        |
+| Turning                | It turns with small steps and creeps forward meanwhile, about 60 cm in a quarter turn              |
+| Going back             | It has only learned to walk forward. Turn it around first                                          |
+| Walking and doing more | **keep walking at …** starts to walk and goes on with your program at once, until **stop walking** |
+| After a fall           | Press **Run** again. It stands at its start                                                        |
+
+A program can find out for itself: **Luma-1 has fallen**, from **Sensing**, fits into the gap of **if … then**. The lesson _Keep your balance_ builds such a program.
+
+A program can also listen to you. The lesson _Listen to orders_ shows how, and with the example _Remote control_ you steer Luma-1 with a few keys.
+
+## 5. See a movement as a curve
+
+1. Start a new project. Drag **walk 50 cm** into the bin. The block below it goes along.
+2. Hang **forever** from **Control** under the start block, and put **move left shoulder pitch to 45° in 0.5 seconds** from **Arms** inside. Choose **left elbow** in its list.
+3. A round field takes a number, or another block. Drop **random number from 1 to 10** from **Math** on the 45, and change the 10 to 90.
+4. Put **plot 0 as value** from **Text** under it, still inside **forever**. Drop **angle of left shoulder pitch** from **Sensing** on the 0 and choose **left elbow** there, too. Write _elbow_ in place of _value_.
+5. Press **Run** and open the **Plotter** below.
 
 Every name gets its own line with its own scale. You can save the curve as a table for a spreadsheet with the button above the Plotter.
 
-![A curve in the Plotter below a program](images/plotter.png)
-
-All parts work this way: **Button** you can press, **Distance sensor** and **Temperature sensor** have a slider, **LED**, **Servo**, **Motor** and **Text screen** show what they would do. Dragging a block such as **turn LED on** into the program adds the part by itself.
-
-![Parts beside the board, with instructions for connecting one](images/wiring.png)
-
-## 5. Drive a robot
-
-Choose **Rover** on Home. Its motors and sensors are built in, and it has blocks of its own under **Rover**.
-
-![The Rover drives through a maze](images/rover.png)
-
-1. Press **Run**. The program that is there already drives 50 cm forward and turns to the right.
-2. Pull **go forward 50 cm** away from the start block. The other block comes along. Hang **repeat 10 times** from **Control** in its place, put your two blocks inside it and change the 10 to 4. Now the Rover drives a square.
-3. Choose another world above the robot: **Room**, **Line track** or **Maze**.
-4. Turn the view with the mouse. The wheel zooms.
-
-The lessons _Drive without a crash_ and _Follow the line_ show how the Rover uses its sensors. The example _Out of the maze_ puts it all together.
-
-### Build a real one
-
-| You need                                                                 | Connect it to                                        |
-| ------------------------------------------------------------------------ | ---------------------------------------------------- |
-| Arduino Uno and a chassis with two geared motors and a battery           |                                                      |
-| Motor driver with two inputs for each motor, such as a DRV8833 or L9110S | Left motor: pins 5 and 6. Right motor: pins 9 and 10 |
-| Distance sensor HC-SR04                                                  | Trig: pin 7. Echo: pin 8                             |
-| Two line sensors TCRT5000                                                | Left: pin 2. Right: pin 4                            |
-| Buzzer                                                                   | Pin 12                                               |
-| LED with a 220 ohm resistor                                              | Pin 3                                                |
-
-Join the grounds of the battery, the driver and the Arduino. The small plug beside each part shows the details. If a wheel turns the wrong way, swap the two wires of its motor.
-
-The Rover has no wheel counters, so it measures a way by time, and every real one is a little different. Tell your program once how fast yours is:
-
-1. Put **my Rover drives 23 cm and turns 190° in a second** at the start of the program.
-2. Let it **go forward 100 cm** and measure. If it came 80 cm far, the first number becomes 23 × 80 ÷ 100 = 18.4.
-3. Let it **turn right 360°** and do the same with the second number.
+![Two curves in the Plotter, while the robot moves both arms](images/plotter.png)
 
 ## 6. Give a few blocks a name
 
@@ -120,149 +101,116 @@ When you need the same few blocks again and again, make one block out of them:
 2. Put the moves inside.
 3. Open **My blocks** again. Your new block is there. Use it as often as you like.
 
-The gear on the block adds inputs, such as how many times to dance. A block you make this way belongs to its project. Section 9 shows how to make blocks for all projects.
+The gear on the block adds inputs, such as how many times to dance. A block you make this way belongs to its project. Section 8 shows how to make blocks for all projects.
 
-## 7. Write code
+## 7. Write Python
 
 There are two ways into code:
 
-- **Continue in code**, above the **Code** view, makes a copy of your project in code. The one with blocks stays as it is.
-- Choose **Arduino C++** or **Python** when you start a project.
+- **Continue in code**, above the **Code** view, makes a copy of your project in Python. The one with blocks stays as it is.
+- Choose **Python** when you start a project.
 
-![An Arduino program in the editor](images/code.png)
+![A Python program in the editor](images/code.png)
 
-|                  | Arduino C++                                               | Python                                                                 |
-| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| For              | Arduino, ESP32, Pico, Rover and all compatible boards     | Jetson, Raspberry Pi, Luma-1                                           |
-| In the simulator | Runs the real machine code of an Uno, Nano, Mega or Rover | Runs as it is                                                          |
-| Libraries        | Everything in the Arduino library list                    | The standard library. On the real computer, everything installed there |
+This is the square from section 3:
+
+```python
+from island import *
+
+for side in range(4):
+    robot.walk(1)
+    robot.turn("left", 90)
+```
+
+The names say what they do:
+
+|         |                                                                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Walking | `robot.walk(0.5)` in metres, `robot.turn("left", 90)`, `robot.go(0.2)` to keep walking, `robot.go(0.2, 15)` in a curve, `robot.halt()` |
+| Arms    | `robot.arm("left", "up")`, `robot.arm("both", "out")`, `robot.arm("both", "down")`, `robot.move("left elbow", 45)`                     |
+| Sensing | `robot.angle("left elbow")`, `robot.fallen`, `robot.joints` for the names of all joints you can move                                   |
+| Words   | `say("Hello", 42)`, `plot(elbow=45)`, `typed()`, `read_line()`, `number("12 cm")`                                                      |
+| Time    | `wait(1)`, `seconds()`, `every("look", 0.5)`                                                                                           |
 
 Good to know:
 
-- The editor suggests words while you type. Press `Ctrl+Space` to see all of them.
-- `Ctrl+R` compiles an Arduino program without running it. Mistakes appear under **Problems** in plain words. Press one to jump to its line.
-- When a program includes a library you do not have, Studio offers to find it. Libraries made by Arduino, such as Servo, come by themselves.
-- Numbers printed as `name:value` appear in the **Plotter**, just like in the Arduino IDE.
-- The button with the small plus beside `main.ino` or `main.py` adds a file.
+- The editor suggests words while you type. Press `Ctrl+Space` to see all of them, with an explanation.
+- Mistakes appear under **Problems**. Press one to jump to its line.
+- Lines such as `elbow:45` appear in the **Plotter**, too.
+- The button with the small plus beside `main.py` adds a file. Write `import` and its name in `main.py` to use it.
+- The standard library of Python is there. On the real robot you can also use everything that is installed on it.
 
-This is the whole Python for a blinking light. The same words work in the simulator, on a Jetson and on a Raspberry Pi:
-
-```python
-from island import *
-
-led = LED(13)
-while True:
-    led.toggle()
-    wait(0.5)
-```
-
-For everything else, the names say what they do. The numbers are pins that can do the job on a Jetson:
-
-|                  |                                                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lights and sound | `LED(32)` with `.on()` `.off()` `.toggle()` `.dim(40)`, `ColorLED(15, 32, 33)` with `.color(100, 30, 0)`, `Buzzer(15)` with `.play(440, 0.5)` |
-| Motors           | `Servo(33)` with `.turn(90)`, `Motor(32, 33)` with `.run(60)` `.stop()`                                                                       |
-| Sensors          | `Button(11).pressed`, `DistanceSensor(16, 18).distance`, `DigitalSensor(22).on`                                                               |
-| Words            | `say("Hello", 42)`, `plot(speed=12)`, `read_line()`, `typed()`                                                                                |
-| Time             | `wait(1)`, `seconds()`                                                                                                                        |
-
-## 8. Walk with Luma-1
-
-Luma-1 is a humanoid robot, 95 cm tall. In the simulator it keeps its balance with the same trained controller as the real one.
-
-![Luma-1 walks and points with its arm](images/luma.png)
-
-Choose **Luma-1** on Home and open **Luma-1** in the list of blocks:
-
-- **walk 100 cm** goes there and stops. **turn left 90°** turns with small steps, and creeps forward meanwhile.
-- **keep walking at …** starts to walk and lets the program go on at once, so that it can do something else on the way.
-- **wave**, **move left arm up** and **move … to …°** move its arms.
-- **Luma-1 has fallen** tells your program when it needs help.
-
-The same in Python:
+To move several joints at once, or for a longer time, give `robot.move` a list and the seconds:
 
 ```python
 from island import *
 
-robot.walk(1)
-robot.turn("left", 90)
-robot.arm("right", "up")
+while seconds() < 10:
+    robot.move({"left elbow": 60, "right elbow": 60}, seconds=0.4)
+    robot.move({"left elbow": 0, "right elbow": 0}, seconds=0.4)
+    plot(elbow=robot.angle("left elbow"))
 ```
 
-To run a program on a real Luma-1, a Jetson or a Raspberry Pi, read [Jetson, Raspberry Pi and Luma-1](jetson.md).
+The example _Dance in Python_ goes on from here.
 
-## 9. Add your own blocks, parts and boards
+## 8. Make blocks for all your projects
 
-Open **Add-ons** and press **Make your own**. What you make here appears in all your projects, and works exactly like the built-in ones.
-
-### A block
+Open **Add-ons**, press **Make your own** and choose **A block**. What you make here appears in all your projects, and works exactly like the built-in blocks.
 
 ![The block maker shows the new block and its code](images/block.png)
 
-Choose **A block**. The form opens with a finished example, a block that lets a light blink a few times. Read it from top to bottom:
+The form opens with a finished example, a block that raises an arm a few times. Read it from top to bottom:
 
-1. **What the block says** is `blink {led} {times} times`. Every word in braces is a place where something goes in.
-2. Below that you say what goes in: `{led}` is **A part on the board**, an **LED**. `{times}` is a **Number**, at first 3.
-3. **The code this block writes** is `blink({led}, {times});`
-4. **Libraries, setup and functions** holds the rest. Here it is the function `blink`, which does the work.
-5. **Python** has the same once more. The simulator uses it, and so do boards that speak Python.
+1. **What the block says** is `raise the {side} arm {times} times`. Every word in braces is a place where something goes in.
+2. Below that you say what goes in: `{side}` is **One from a list**, `{times}` is a **Number**, at first 3.
+3. **The Python code this block writes** is `raise_arm({side}, {times:whole})`. The word `whole` makes sure that the number has no decimals.
+4. **Imports and functions** holds the rest. Here it is the function `raise_arm`, which does the work.
 
 On the right you see the block, and a program that uses it. Press **Save the block**, and you find it under **My blocks** in every project. Then make one of your own: change the words, and the code to go with them.
 
-A block can also give a value back, such as the reading of a sensor. Choose **Gives a value** for that.
+A block can also give a value back, such as an angle. Choose **Gives a value** for that.
 
-### A part
+## 9. Share what you made
 
-Choose **A part** for a sensor or a motor that is not in the list. Give it a name and choose which part **it works like**. A soil sensor, for example, gives a voltage, just like the light sensor. Studio then knows how to draw it and how to simulate it, and makes a block for it.
+| To share    | Do this                                                    | The other person                                                                     |
+| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A project   | Press its name above the program, then **Share as a file** | Opens the `.island` file with **Open a file** on Home, or drops it onto the window   |
+| Your blocks | In **Add-ons**, press the share button beside your add-on  | Opens the `.islandpack` file with **Import** in Add-ons, or drops it onto the window |
 
-### A board
-
-Choose **A board**, type its name, such as _Leonardo_ or _Nano 33_, and press **Search**. Studio looks through all boards of the Arduino world and fills in what it knows. Compare the pins with your board once: Studio offers a pin for a part only if the list says that the pin can do the job. Then press **Add the board**, and it stands on Home beside the others.
-
-For boards of other makers that are not in the search, open **Settings** and put the address from the maker's instructions under **Addresses for boards of other makers**.
-
-### An Arduino library
-
-Press **Arduino libraries** in **Add-ons**, search and install. Then use the library in your code, or in the code of your own blocks.
-
-## 10. Share what you made
-
-| To share                      | Do this                                                    | The other person                                                                     |
-| ----------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| A project                     | Press its name above the program, then **Share as a file** | Opens the `.island` file with **Open a file** on Home, or drops it onto the window   |
-| Your blocks, parts and boards | In **Add-ons**, press the share button beside your add-on  | Opens the `.islandpack` file with **Import** in Add-ons, or drops it onto the window |
-
-Before an add-on is added, Studio shows who made it and what is in it. Its blocks write code that runs on your boards, so add only what you trust.
+Before an add-on is added, Studio shows who made it and what is in it. Its blocks write code that runs on your robot, so add only what you trust.
 
 If a project needs an add-on that is missing, nothing is lost: Studio says which one, and everything is back in its place when you add it.
 
-Would you like to write a whole add-on, with pictures, robots and lessons? Read [How add-ons are written](add-ons.md).
+Would you like to write a whole add-on, with worlds and lessons? Read [How add-ons are written](add-ons.md).
+
+## 10. Run it on the real robot
+
+Press the list that says **Simulator**, choose **Add your robot**, and follow the guide [Connect your Luma-1](real-robot.md). After that, your robot is in the same list, and the same **Run** button starts the program there. Two buttons stop it: **Stop** lets it stand, and **Emergency stop** folds it down.
+
+Walking and turning work on the real robot. Its arms move only in the simulator for now.
 
 ## 11. When something goes wrong
 
-| What you see                                       | What helps                                                                                                                                                                                |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| My board is not in the list                        | Does the list offer **Get the tools for** your board? Choose that first. Then try another cable, many only charge. Copies of the Uno and Nano may need the driver for a chip called CH340 |
-| On Linux: "Your account may not use USB ports yet" | Type `sudo usermod -aG dialout $USER` in a terminal, then log out and in again                                                                                                            |
-| "Another program is using this port"               | Close the Arduino IDE, or any other program that talks to the board                                                                                                                       |
-| "The board does not answer"                        | Is the project made for this kind of board? Press the project's name and **Change the board** if not                                                                                      |
-| An ESP32 or Pico does not take the program         | ESP32: hold its button **BOOT** while Studio sends the program. Pico: unplug it, hold **BOOTSEL** while you plug it in again, and choose **UF2 Board** in the list                        |
-| The program does something odd                     | Turn on **Slow** and watch which block lights up. Put **say** where you are not sure                                                                                                      |
-| "Press Stop first"                                 | A program still runs on your robot, Jetson or Raspberry Pi. Press **Stop** at the top. After that, another project opens                                                                  |
-| The program does nothing                           | Is every block connected to **when the program starts**? Loose blocks do not run                                                                                                          |
-| "This board is missing"                            | The project uses an add-on you do not have. Ask the person you got it from for the `.islandpack` file                                                                                     |
-| I moved something to the trash by mistake          | It is in the trash of your computer. Put it back from there                                                                                                                               |
+| What you see                                        | What helps                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| The program does nothing                            | Is every block connected to **when the program starts**? Loose blocks do not run                                    |
+| The program does something odd                      | Turn on **Slow** and watch which block lights up. Put **say** where you are not sure                                |
+| Luma-1 falls                                        | See [Keep it on its feet](#4-keep-it-on-its-feet). Does it walk into something? The world is chosen above the robot |
+| "Press Stop first"                                  | A program still runs on your real robot. Press **Stop** at the top. After that, another project opens               |
+| "This project needs the add-on …"                   | Ask the person you got the project from for the `.islandpack` file, and add it under **Add-ons**                    |
+| "This project was made with an older Island Studio" | Older versions worked in another way. The files are untouched: start a new project and copy over what you need      |
+| I moved something to the trash by mistake           | It is in the trash of your computer. Put it back from there                                                         |
+| The real robot does not answer, or does not walk    | See [When it does not work](real-robot.md#when-it-does-not-work)                                                    |
 
 Something else? [Tell us](https://github.com/Island-Machines/island-studio/issues), and describe what you did and what you saw.
 
 ## Keys
 
-| Key                         | What it does                                  |
-| --------------------------- | --------------------------------------------- |
-| `F5` or `Ctrl+Enter`        | Run                                           |
-| `Shift+F5` or `Ctrl+.`      | Stop                                          |
-| `Ctrl+R`                    | Compile an Arduino program without running it |
-| `Ctrl+S`                    | Save now. Studio also saves by itself         |
-| `Ctrl+Z` and `Ctrl+Shift+Z` | Undo and redo                                 |
+| Key                         | What it does                          |
+| --------------------------- | ------------------------------------- |
+| `F5` or `Ctrl+Enter`        | Run                                   |
+| `Shift+F5` or `Ctrl+.`      | Stop                                  |
+| `Ctrl+S`                    | Save now. Studio also saves by itself |
+| `Ctrl+Z` and `Ctrl+Shift+Z` | Undo and redo                         |
 
 On a Mac, press `Cmd` in place of `Ctrl`.

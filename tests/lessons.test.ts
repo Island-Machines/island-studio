@@ -7,7 +7,7 @@ import { type Blocks, generate, type Node, used } from '../src/shared/generate.t
 import { all, b, chain, program, root } from './helpers.ts'
 import { python } from './simulate.ts'
 
-type Options = NonNullable<Parameters<typeof python>[2]>
+type Options = NonNullable<Parameters<typeof python>[1]>
 const read = (folder: string) => {
   const at = join(root, 'packs/learn', folder)
   const project = parse(Project, JSON.parse(readFileSync(join(at, 'island.json'), 'utf8')), folder)
@@ -18,10 +18,9 @@ const read = (folder: string) => {
     file,
   }
 }
-const translate = (project: ReturnType<typeof read>['project'], blocks: Blocks) => {
-  // Blocks run as Python in the simulator, on every board.
-  const made = generate(project, blocks, all, 'python')
-  expect(made.problems.filter((p) => !p.warning)).toEqual([])
+const translate = (project: Project, blocks: Blocks) => {
+  const made = generate(project, blocks, all)
+  expect(made.problems).toEqual([])
   return made.code
 }
 
@@ -136,7 +135,12 @@ describe.each(Object.entries(all.lessons).filter(([ref]) => ref.startsWith('lear
   (ref, lesson) => {
     const { project, blocks, file } = read(lesson.project)
     const run = (code: string, program: Blocks | undefined, o: Options = {}) =>
-      python(project, code, { goals: lesson.goals, uses: (x) => used(program ?? {}).includes(x), ...o })
+      python(code, {
+        world: project.world,
+        goals: lesson.goals,
+        uses: (x) => used(program ?? {}).includes(x),
+        ...o,
+      })
     test('is not solved before you begin', { timeout: 60_000 }, async () => {
       const start = await run(blocks ? translate(project, blocks) : file('main.py'), blocks, { seconds: 6 })
       expect(start.mistake).toBeUndefined()
@@ -147,7 +151,7 @@ describe.each(Object.entries(all.lessons).filter(([ref]) => ref.startsWith('lear
       const code = typeof answer === 'string' ? answer : translate(project, answer)
       const end = await run(code, typeof answer === 'string' ? undefined : answer, options)
       expect(end.mistake).toBeUndefined()
-      expect(end.robot?.luma?.command('fallen', {}).value ?? false).toBe(false)
+      expect(end.fallen).toBe(false)
       expect(lesson.goals.filter((_, i) => !end.done[i])).toEqual([])
     })
   },
@@ -158,7 +162,7 @@ const examples: Record<string, [Options, (r: Awaited<ReturnType<typeof python>>)
     { seconds: 45 },
     (r) => {
       expect(r.text.match(/Corner \d/g)).toEqual(['Corner 1', 'Corner 2', 'Corner 3', 'Corner 4'])
-      expect(r.robot!.turned).toBeGreaterThan(300)
+      expect(r.robot.turned).toBeGreaterThan(300)
     },
   ],
   remote: [
@@ -171,16 +175,16 @@ const examples: Record<string, [Options, (r: Awaited<ReturnType<typeof python>>)
       ],
     },
     (r) => {
-      expect(r.robot!.distance).toBeGreaterThan(0.5)
-      expect(r.robot!.turned).toBeGreaterThan(40)
-      expect(r.robot!.luma!.control.phase).toBe('stand')
+      expect(r.robot.distance).toBeGreaterThan(0.5)
+      expect(r.robot.turned).toBeGreaterThan(40)
+      expect(r.robot.luma.control.phase).toBe('stand')
     },
   ],
   skittles: [
     { seconds: 20 },
     (r) => {
-      const heights = r.robot!.bodies.flatMap((name, i) =>
-        name.startsWith('box_') ? [(r.robot!.data.xpos as Float64Array)[3 * i + 2]] : [],
+      const heights = r.robot.bodies.flatMap((name, i) =>
+        name.startsWith('box_') ? [(r.robot.data.xpos as Float64Array)[3 * i + 2]] : [],
       )
       expect(heights.length).toBe(6)
       expect(heights.filter((z) => z < 0.14).length).toBeGreaterThan(3) // they lie on their side
@@ -194,9 +198,10 @@ test.each(Object.entries(all.examples).filter(([ref]) => ref.startsWith('learn/'
   async (ref, example) => {
     const { project, blocks, file } = read(example.project)
     const [options, look] = examples[ref.split('/')[1]]
-    const end = await python(project, blocks ? translate(project, blocks) : file('main.py'), options)
+    const code = blocks ? translate(project, blocks) : file('main.py')
+    const end = await python(code, { world: project.world, ...options })
     expect(end.mistake).toBeUndefined()
-    expect(end.robot!.luma!.command('fallen', {}).value).toBe(false)
+    expect(end.fallen).toBe(false)
     look(end)
   },
 )

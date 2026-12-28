@@ -29,11 +29,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: arduino/setup-arduino-cli@v2
-      - name: Arduino compiler
-        run: |
-          arduino-cli core update-index
-          arduino-cli core install arduino:avr
       - run: npm ci
       - run: npm run check
       - run: npm test

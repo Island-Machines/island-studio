@@ -1,6 +1,5 @@
 // Below the program: what it says, what it measures, what is wrong with it, and the code behind the blocks.
 import {
-  IconAlertTriangle,
   IconArrowRight,
   IconChevronDown,
   IconCircleX,
@@ -8,15 +7,14 @@ import {
   IconCopy,
   IconDownload,
   IconEraser,
-  IconSearch,
 } from '@tabler/icons-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { goTo } from './BlockEditor.tsx'
 import { Button, Empty, IconButton, Text } from './kit.tsx'
 import { plot, ticks } from './plot.ts'
 import { continueInCode } from './projects.ts'
-import { check, type } from './run.ts'
-import { boardOf, get, hush, note, type Panel as Name, set, useStore } from './store.ts'
+import { type } from './run.ts'
+import { get, hush, note, type Panel as Name, set, useStore } from './store.ts'
 import { useDark } from './theme.ts'
 
 const CodeEditor = lazy(() => import('./CodeEditor.tsx'))
@@ -46,7 +44,7 @@ function Console() {
         </pre>
       ) : (
         <p className="console-empty">
-          What your program says shows up here. Use the block “say”, Serial.println() or say().
+          What your program says shows up here. Use the block “say”, or say() in Python.
         </p>
       )}
       <form
@@ -172,7 +170,7 @@ function Plotter() {
   if (!any)
     return (
       <Empty title="No values yet">
-        Use the block “plot”, or print a line such as <code>distance:42</code>. Every name gets its own line
+        Use the block “plot”, or print a line such as <code>elbow:42</code>. Every name gets its own line
         here.
       </Empty>
     )
@@ -190,19 +188,9 @@ function Plotter() {
 
 function Problems() {
   const problems = useStore((s) => s.problems)
-  const board = useStore(boardOf)
   if (!problems.length)
     return (
-      <Empty
-        title="No problems"
-        action={
-          board?.language === 'arduino' && <Button onClick={() => void check()}>Check the program</Button>
-        }
-      >
-        {board?.language === 'arduino'
-          ? 'Studio can compile the program without running it, to be sure.'
-          : 'Mistakes in your program show up here, with the place where they are.'}
-      </Empty>
+      <Empty title="No problems">Mistakes in your program show up here, with the place where they are.</Empty>
     )
   return (
     <ul className="problems">
@@ -223,11 +211,7 @@ function Problems() {
               }
             }}
           >
-            {p.warning ? (
-              <IconAlertTriangle size={18} stroke={1.7} aria-label="Warning" />
-            ) : (
-              <IconCircleX size={18} stroke={1.7} aria-label="Mistake" className="signal" />
-            )}
+            <IconCircleX size={18} stroke={1.7} aria-label="Mistake" />
             <span>{p.message}</span>
             {p.block ? (
               <small>Show the block</small>
@@ -235,11 +219,6 @@ function Problems() {
               <small>{`${p.file ?? ''} line ${p.line}`.trim()}</small>
             ) : null}
           </button>
-          {p.library && (
-            <Button icon={IconSearch} onClick={() => set({ screen: 'addons', library: p.library })}>
-              Find the library
-            </Button>
-          )}
         </li>
       ))}
     </ul>
@@ -250,17 +229,11 @@ function Written() {
   const written = useStore((s) => s.written)
   const path = useStore((s) => s.open!.path)
   const block = useStore((s) => s.block)
-  const board = useStore(boardOf)
   if (!written) return null
   const marked = block ? written.lines.flatMap((b, i) => (b === block ? [i + 1] : [])) : []
   return (
     <Suspense fallback={null}>
-      <CodeEditor
-        id={`${path}#written`}
-        file={board?.language === 'python' ? 'program.py' : 'program.ino'}
-        text={written.code}
-        marked={marked}
-      />
+      <CodeEditor id={`${path}#written`} file="program.py" text={written.code} marked={marked} />
     </Suspense>
   )
 }
@@ -303,7 +276,7 @@ export default function Panel() {
             role="tab"
             aria-selected={panel === name}
             tabIndex={panel === name || (!panel && name === 'console') ? 0 : -1}
-            data-bad={(name === 'problems' && problems.some((p) => !p.warning)) || undefined}
+            data-bad={(name === 'problems' && bad > 0) || undefined}
             onClick={() => set({ panel: panel === name ? undefined : name })}
           >
             {text}

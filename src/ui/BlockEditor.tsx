@@ -14,7 +14,6 @@ import {
   find,
   Flyout,
   myBlocksMenu,
-  PartField,
   serialize,
   themes,
   toolbox,
@@ -22,13 +21,10 @@ import {
 } from './blocks.ts'
 import { IconButton } from './kit.tsx'
 import { light } from './run.ts'
-import { renamed } from './Stage.tsx'
-import { BLOCKS, blocksOf, boardOf, editFile, get, note, set, useStore } from './store.ts'
+import { BLOCKS, blocksOf, editFile, get, note, set, useStore } from './store.ts'
 import { useDark } from './theme.ts'
 
 let workspace: Blockly.WorkspaceSvg | undefined
-const partFields = (ws: Blockly.WorkspaceSvg) =>
-  ws.getAllBlocks(false).flatMap((b) => [...b.getFields()].filter((f) => f instanceof PartField))
 /** Shows a block in the middle of the editor and marks it. */
 export function goTo(block: string) {
   const b = workspace?.getBlockById(block)
@@ -58,18 +54,16 @@ function showAll() {
 export default function BlockEditor() {
   const box = useRef<HTMLDivElement>(null)
   const path = useStore((s) => s.open!.path)
-  const ref = useStore((s) => s.open!.project.board)
-  const parts = useStore((s) => s.open!.project.parts)
   const all = useStore((s) => s.all)
   const dark = useDark()
   const [words, setWords] = useState('')
 
   useEffect(() => {
-    define(all, boardOf())
+    define(all)
     const saved = blocksOf()
     defineMissing(saved, all)
     const ws = Blockly.inject(box.current!, {
-      toolbox: toolbox(all, ref),
+      toolbox: toolbox(all),
       renderer: 'island',
       theme: themes[dark ? 'dark' : 'light'],
       media: '/vendor/blockly/',
@@ -102,9 +96,6 @@ export default function BlockEditor() {
     ws.addChangeListener((e) => {
       if (e.type === Blockly.Events.SELECTED)
         set({ block: (e as Blockly.Events.Selected).newElementId ?? undefined })
-      if (e.type === Blockly.Events.BLOCK_CREATE)
-        for (const id of (e as Blockly.Events.BlockCreate).ids ?? [])
-          for (const f of ws.getBlockById(id)?.getFields() ?? []) if (f instanceof PartField) f.connect()
       if (e.isUiEvent || ws.isDragging()) return
       const now = serialize(ws)
       if (now === last) return
@@ -112,25 +103,18 @@ export default function BlockEditor() {
       editFile(BLOCKS, now)
     })
     light.block = (id) => ws.highlightBlock(id ?? null)
-    renamed.hear = (from, to) => {
-      for (const f of partFields(ws)) if (f.getValue() === from) f.setValue(to)
-    }
     const watch = new ResizeObserver(() => Blockly.svgResize(ws))
     watch.observe(box.current!)
     return () => {
       watch.disconnect()
       light.block = () => {}
-      renamed.hear = () => {}
       workspace = undefined
       ws.dispose()
     }
     // The theme changes below, without building everything again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, ref, all])
+  }, [path, all])
   useEffect(() => workspace?.setTheme(themes[dark ? 'dark' : 'light']), [dark])
-  useEffect(() => {
-    if (workspace) for (const f of partFields(workspace)) f.refresh()
-  }, [parts])
 
   const search = (text: string) => {
     setWords(text)
@@ -138,7 +122,7 @@ export default function BlockEditor() {
     bar?.clearSelection()
     const flyout = bar?.getFlyout()
     if (!text.trim()) return flyout?.hide()
-    const found = find(get().all, ref, text)
+    const found = find(get().all, text)
     flyout?.show(
       found.length
         ? (found as Blockly.utils.toolbox.FlyoutDefinition)

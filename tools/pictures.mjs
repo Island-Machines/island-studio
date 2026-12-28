@@ -1,5 +1,4 @@
 // Takes the pictures for the documents from the real window. Run: npm run build && npm run pictures
-// The picture of the C++ program needs arduino-cli and the board package of the Uno.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { project, studio } from '../tests/app/start.mjs'
@@ -8,8 +7,7 @@ import { b, program } from '../tests/helpers.ts'
 const folder = join(import.meta.dirname, '../docs/images')
 mkdirSync(folder, { recursive: true })
 const only = process.argv.slice(2)
-const wait = (seconds) => b('core/wait', { seconds })
-const forever = (...list) => b('core/forever', { do: list })
+const walk = (distance) => b('luma-1/walk', { distance })
 /** A program with its start where the editor puts it */
 const blocks = (list) => {
   const p = program(list)
@@ -19,59 +17,45 @@ const blocks = (list) => {
 
 const scenes = {
   async home(page) {
-    for (const name of ['Garden lamp', 'Robot for the science fair'])
-      await project(
-        page,
-        { name, board: name.includes('Robot') ? 'rover/rover' : 'boards/uno', mode: 'blocks' },
-        blocks([]),
-      )
+    for (const name of ['Robot for the science fair', 'Dance for the school show'])
+      await project(page, { name, mode: name.includes('Dance') ? 'code' : 'blocks' }, blocks([]))
     await page.click('.rail >> text=Home')
     await page.waitForTimeout(700)
   },
-  async rover(page) {
-    await example(page, 'Out of the maze')
-    await run(page, 5000)
+  async skittles(page) {
+    await example(page, 'Skittles')
+    await run(page, 8000)
   },
   async lesson(page) {
-    const blink = [forever(b('parts/led-toggle', { led: 'board_led' }), wait(0.3))]
-    await project(
-      page,
-      { name: 'Make a light blink', board: 'boards/uno', mode: 'blocks', lesson: 'learn/blink' },
-      blocks(blink),
-    )
-    await run(page, 3000)
+    const square = [b('core/repeat', { times: 4, do: [walk(50), b('luma-1/turn', { degrees: 90 })] })]
+    await project(page, { name: 'Walk a square', mode: 'blocks', lesson: 'learn/square' }, blocks(square))
+    await run(page, 6000)
   },
   async plotter(page) {
-    await example(page, 'Weather station')
+    await example(page, 'Dance in Python')
     await page.click('#tab-plotter')
-    await run(page, 1500)
-    const slider = page.locator('.slider').first()
-    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowRight'])
-      for (let i = 0; i < 9; i++) {
-        await slider.press(key)
-        await page.waitForTimeout(260)
-      }
+    await run(page, 9000)
   },
   async code(page) {
-    await example(page, 'Servo sweep in C++')
-    await run(page, 3000)
+    const square =
+      'from island import *\n\nfor side in range(4):\n    robot.walk(1)\n    robot.turn("left", 90)\n\nif robot.fallen:\n    say("Ouch!")\nelse:\n    '
+    await project(page, { name: 'Walk a square', mode: 'code' }, { 'main.py': square })
+    await page.click('.monaco-editor')
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type('robot.', { delay: 60 })
+    await page.waitForSelector('.suggest-widget.visible')
+    await page.waitForTimeout(600)
   },
-  async luma(page) {
-    await example(page, 'Luma-1 on patrol')
-    await run(page, 6500)
+  async hallway(page) {
+    const way = [walk(100), b('luma-1/turn', { degrees: 90 }), walk(130)]
+    await project(page, { name: 'Around the corner', mode: 'blocks', world: 'luma-1/hallway' }, blocks(way))
+    await run(page, 7500)
   },
   async block(page) {
     await page.click('.rail >> text=Add-ons')
     await page.click('[aria-label="Make your own"]')
     await page.click('[role=menuitem]:has-text("A block")')
     await page.waitForTimeout(1500)
-  },
-  async wiring(page) {
-    await example(page, 'Night light')
-    await page.locator('[aria-label^="How to connect"]').first().click()
-    await page.locator('.part').nth(1).hover()
-    await page.waitForTimeout(400)
-    return page.locator('.stage-place')
   },
 }
 async function example(page, name) {
@@ -92,8 +76,8 @@ for (const [name, scene] of Object.entries(scenes)) {
     async (page) => {
       await page.evaluate(() => window.island.call('settings', { theme: 'dark' }))
       await page.waitForTimeout(500)
-      const place = (await scene(page)) ?? page
-      await place.screenshot({ path: join(folder, `${name}.png`) })
+      await scene(page)
+      await page.screenshot({ path: join(folder, `${name}.png`) })
     },
     1280,
     800,

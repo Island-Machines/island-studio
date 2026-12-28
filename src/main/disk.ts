@@ -11,28 +11,11 @@ import {
 } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { unzipSync, zipSync } from 'fflate/browser'
-import { FORMAT, Pack, Project, parse } from '../shared/format.ts'
+import { FORMAT, type Pack, Project, parse } from '../shared/format.ts'
+import { readAddon as check } from '../shared/packs.ts'
 import type { Card, Open } from '../shared/api.ts'
 
-const TEXT = new Set([
-  '.ino',
-  '.h',
-  '.hpp',
-  '.c',
-  '.cc',
-  '.cpp',
-  '.s',
-  '.py',
-  '.txt',
-  '.md',
-  '.json',
-  '.csv',
-  '.blocks',
-  '.xml',
-  '.yaml',
-  '.yml',
-  '.toml',
-])
+const TEXT = new Set(['.py', '.txt', '.md', '.json', '.csv', '.blocks', '.xml', '.yaml', '.yml', '.toml'])
 const MB = 1024 * 1024
 
 /** A path inside `root`, or an error. Stops "../../secrets". */
@@ -87,6 +70,14 @@ function walk(
 
 // ---- projects
 
+/** Reads island.json. Older projects get a message that helps, not a list of mistakes. */
+function toProject(json: Record<string, unknown>): Project {
+  if ('profile' in json || 'board' in json)
+    throw new Error(
+      'This project was made with an older Island Studio, which worked in another way. Its files are untouched. Start a new project and copy over what you need.',
+    )
+  return parse(Project, json, 'island.json')
+}
 export function readProject(folder: string): Project {
   let json: Record<string, unknown>
   try {
@@ -98,11 +89,7 @@ export function readProject(folder: string): Project {
         : 'This folder is not an Island Studio project: it has no island.json.',
     )
   }
-  if (json.format === undefined && 'profile' in json)
-    throw new Error(
-      'This project was made with the first Island Studio, which worked in another way. Its files are untouched. Start a new Luma-1 project and copy over the parts you need.',
-    )
-  return parse(Project, json, 'island.json')
+  return toProject(json)
 }
 export function open(folder: string): Open {
   const project = readProject(folder)
@@ -127,17 +114,15 @@ export function card(folder: string): Card | undefined {
     return {
       path: folder,
       name: p.name,
-      board: p.board,
       mode: p.mode,
       lesson: p.lesson,
       changed: statSync(file).mtimeMs,
     }
   } catch (e) {
-    return /first Island Studio/.test(String(e))
+    return /older Island Studio/.test(String(e))
       ? {
           path: folder,
           name: basename(folder),
-          board: '',
           mode: 'code',
           old: true,
           changed: statSync(file).mtimeMs,
@@ -223,7 +208,7 @@ export function unzip(data: Uint8Array): Record<string, Uint8Array> {
 export function unpackProject(data: Uint8Array, root: string): Open {
   const files = unzip(data)
   if (!files['island.json']) throw new Error('This file holds no Island Studio project.')
-  const project = parse(Project, JSON.parse(new TextDecoder().decode(files['island.json'])), 'island.json')
+  const project = toProject(JSON.parse(new TextDecoder().decode(files['island.json'])))
   for (const name of Object.keys(files)) inside('/check', name)
   const folder = free(root, safeName(project.name))
   mkdirSync(folder, { recursive: true })
@@ -248,12 +233,8 @@ export function readAddon(path: string): { pack: Pack; files: Record<string, Uin
   } catch (e) {
     throw new Error(`pack.json is not valid JSON. ${(e as Error).message}`)
   }
-  const pack = parse(Pack, json, 'pack.json')
+  const pack = check(json, 'pack.json')
   for (const name of Object.keys(files)) inside('/check', name)
-  for (const b of pack.boards)
-    for (const file of [b.robot?.model, b.robot?.visual])
-      if (file && !files[file])
-        throw new Error(`The robot "${b.name}" needs the file "${file}", which is not in this add-on.`)
   for (const e of [...pack.examples, ...pack.lessons])
     if (!files[`${e.project}/island.json`])
       throw new Error(`"${e.name}" needs the project "${e.project}", which is not in this add-on.`)

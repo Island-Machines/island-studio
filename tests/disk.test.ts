@@ -10,11 +10,11 @@ import { emptyPack } from '../src/shared/make.ts'
 let root: string
 beforeEach(() => void (root = mkdtempSync(join(tmpdir(), 'studio-disk-'))))
 afterEach(() => rmSync(root, { recursive: true, force: true }))
-const project = { name: 'Robot', board: 'boards/uno', mode: 'code' as const, parts: [], packs: {} }
-const code = { 'main.ino': 'void setup() {}\nvoid loop() {}\n', 'lib/arm.h': '#pragma once\n' }
+const project = { name: 'Robot', robot: 'luma-1/luma-1', mode: 'code' as const, packs: {} }
+const code = { 'main.py': 'from lib import arm\n', 'lib/arm.py': 'up = 170\n' }
 
 test('names stay inside their folder', () => {
-  expect(disk.inside(root, 'lib/arm.h')).toBe(join(root, 'lib', 'arm.h'))
+  expect(disk.inside(root, 'lib/arm.py')).toBe(join(root, 'lib', 'arm.py'))
   for (const bad of ['../x', 'a/../../x', '/etc/passwd', '', '.', 'a\0b'])
     expect(() => disk.inside(root, bad), bad).toThrow(/not a name/)
 })
@@ -30,8 +30,8 @@ test('a project is made, saved, renamed, copied and read again', () => {
   const b = disk.create(root, project, code)
   expect([a.project.name, b.project.name]).toEqual(['Robot', 'Robot 2'])
 
-  disk.save(a.path, a.project, { 'main.ino': 'new', 'lib/arm.h': null })
-  expect(disk.open(a.path).files).toEqual({ 'main.ino': 'new' })
+  disk.save(a.path, a.project, { 'main.py': 'new', 'lib/arm.py': null })
+  expect(disk.open(a.path).files).toEqual({ 'main.py': 'new' })
   expect(() => disk.save(a.path, a.project, { '../out.txt': 'x' })).toThrow(/not a name/)
   expect(() => disk.save(a.path, a.project, { 'island.json': '{}' })).toThrow(/written by Studio/)
 
@@ -47,11 +47,17 @@ test('a project is made, saved, renamed, copied and read again', () => {
       .sort(),
   ).toEqual(['Copy', 'Robot', 'robot 2'])
 })
-test('projects of the first Studio are recognised, not opened', () => {
-  mkdirSync(join(root, 'Old'))
-  writeFileSync(join(root, 'Old', 'island.json'), '{"profile":"luma-1"}')
-  expect(disk.cards(root, [])).toMatchObject([{ name: 'Old', old: true }])
-  expect(() => disk.open(join(root, 'Old'))).toThrow(/first Island Studio/)
+test('projects of an older Studio are recognised, not opened', () => {
+  // The first Studio, and the test version for any board
+  for (const json of ['{"profile":"luma-1"}', '{"format":1,"name":"Blink","board":"boards/uno"}']) {
+    mkdirSync(join(root, 'Old'))
+    writeFileSync(join(root, 'Old', 'island.json'), json)
+    expect(disk.cards(root, [])).toMatchObject([{ name: 'Old', old: true }])
+    expect(() => disk.open(join(root, 'Old'))).toThrow(/older Island Studio/)
+    const file = zipSync({ 'island.json': strToU8(json) })
+    expect(() => disk.unpackProject(file, root)).toThrow(/older Island Studio/)
+    rmSync(join(root, 'Old'), { recursive: true })
+  }
 })
 test('a project travels as one file', () => {
   const a = disk.create(root, project, code)
@@ -63,7 +69,7 @@ test('a project travels as one file', () => {
 test('files that try to leave their folder are refused, and nothing is written', () => {
   const evil = zipSync({
     'island.json': strToU8(JSON.stringify({ ...project, format: 1 })),
-    'main.ino': strToU8(''),
+    'main.py': strToU8(''),
     '../../evil.txt': strToU8('x'),
   })
   expect(() => disk.unpackProject(evil, root)).toThrow(/not a name/)
@@ -93,6 +99,10 @@ test('an add-on that is broken says why', () => {
   expect(() => disk.readAddon(addon({ 'pack.json': '{"format":1}' }))).toThrow(/id/)
   expect(() => disk.readAddon(addon({ 'pack.json': JSON.stringify(kit), '../a.txt': '' }))).toThrow(
     /not a name/,
+  )
+  const robot = { id: 'r', name: 'R', picture: 'r.webp', model: 'r.xml', visual: 'r.glb' }
+  expect(() => disk.readAddon(addon({ 'pack.json': JSON.stringify({ ...kit, robots: [robot] }) }))).toThrow(
+    /Robots come with Island Studio/,
   )
   const lost = { ...kit, examples: [{ id: 'a', name: 'A', about: 'A', project: 'a' }] }
   expect(() => disk.readAddon(addon({ 'pack.json': JSON.stringify(lost) }))).toThrow(/needs the project "a"/)

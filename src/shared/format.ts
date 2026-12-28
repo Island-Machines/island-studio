@@ -1,4 +1,4 @@
-// The Island standard: how boards, parts, blocks, lessons and projects are written down.
+// The Island standard: how robots, blocks, worlds, lessons and projects are written down.
 // Everything that ships with Studio uses exactly this format, so a pack you write is equal to ours.
 import { z } from 'zod'
 
@@ -6,27 +6,23 @@ export const FORMAT = 1
 
 const id = z
   .string()
-  .regex(/^[a-z][a-z0-9-]{0,39}$/, 'use small letters, digits and hyphens, such as "my-sensor"')
-/** Points at something in a pack: "parts/led". Inside the same pack "led" is enough. */
+  .regex(/^[a-z][a-z0-9-]{0,39}$/, 'use small letters, digits and hyphens, such as "my-block"')
+/** Points at something in a pack: "luma-1/walk". Inside the same pack "walk" is enough. */
 const ref = z
   .string()
-  .regex(/^([a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*$/, 'use the form "pack/thing", such as "parts/led"')
+  .regex(/^([a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*$/, 'use the form "pack/thing", such as "luma-1/walk"')
 const name = z.string().trim().min(1, 'give it a name').max(60)
 const text = z.string().max(4000)
 const variable = z
   .string()
-  .regex(/^[a-z][a-z0-9_]{0,39}$/, 'use small letters, digits and _, such as "left_wheel"')
+  .regex(/^[a-z][a-z0-9_]{0,39}$/, 'use small letters, digits and _, such as "left_arm"')
 
-/** What a pack adds to the program in one language. A plain string means only `code`.
- *  {name} puts in an input. {volts} and {steps} are the board's voltage and its highest analogRead value. */
+/** What a block adds to the program, in Python. A plain string means only `code`. {name} puts in an input. */
 const Code = z.union([
   z.string(),
   z.strictObject({
-    code: z.string().optional().describe('The line or lines this block writes'),
-    include: z.array(z.string()).optional().describe('Arduino: header files. Python: whole import lines'),
-    library: z.array(z.string()).optional().describe('Arduino library names, or pip packages'),
-    declare: z.string().optional().describe('Goes above the program, once'),
-    setup: z.string().optional().describe('Runs once at the start'),
+    code: z.string().min(1).describe('The line or lines this block writes'),
+    imports: z.array(z.string()).optional().describe('Whole import lines, such as "import math"'),
     functions: z
       .array(z.string())
       .optional()
@@ -38,168 +34,15 @@ export type Code = z.infer<typeof Code>
 export const colours = ['red', 'orange', 'yellow', 'green', 'brown', 'grey', 'white'] as const
 export type Colour = (typeof colours)[number]
 
-/** What a pin has to be able to do. Every pin that is not `power` is digital. */
-export const needs = ['digital', 'input', 'pwm', 'analog', 'sda', 'scl'] as const
-export type Need = (typeof needs)[number]
-
-/** One pin in short form: its label, then what it can do. "9 pwm", "A0 analog", "GND power", "13".
- *  input: only listens. only: does nothing but the things listed. careful: also has another job. */
-const Pin = z
-  .string()
-  .regex(
-    /^[A-Za-z0-9_.:+-]+( (pwm|analog|input|sda|scl|serial|only|careful|power))*$/,
-    'write the label, then any of: pwm analog input sda scl serial only careful power. For example "9 pwm"',
-  )
-
-const PartUse = z.strictObject({
-  id: variable,
-  part: ref,
-  name,
-  pins: z.record(z.string(), z.string()).default({}),
-})
-export type PartUse = z.infer<typeof PartUse>
-
-const Board = z.strictObject({
+const Robot = z.strictObject({
   id,
   name,
-  maker: z.string().max(60).optional(),
-  kind: z.enum(['board', 'computer', 'robot']).default('board'),
   about: text.optional(),
-  picture: z
-    .string()
-    .optional()
-    .describe('SVG, PNG or WebP file in this pack. Left out: Studio draws the pins'),
-  looks: z
-    .strictObject({
-      size: z
-        .tuple([z.number().positive(), z.number().positive()])
-        .describe('Width and height in millimetres'),
-      header: z
-        .boolean()
-        .default(false)
-        .describe('Both rows of pins sit side by side along the upper edge, as on a Raspberry Pi'),
-      shapes: z
-        .array(
-          z.strictObject({
-            at: z.tuple([z.number(), z.number()]),
-            size: z.tuple([z.number().positive(), z.number().positive()]),
-            round: z.boolean().optional(),
-            turn: z.number().optional(),
-            text: z.string().max(24).optional(),
-          }),
-        )
-        .default([])
-        .describe('Plugs, chips and holes, in millimetres from the upper left corner'),
-    })
-    .optional()
-    .describe('How Studio draws the board'),
-  language: z.enum(['arduino', 'python']),
-  arduino: z
-    .strictObject({
-      fqbn: z
-        .string()
-        .regex(
-          /^[\w.-]+:[\w.-]+:[\w.-]+(:[\w.,=-]+)?$/,
-          'use an Arduino board name, such as "arduino:avr:uno"',
-        ),
-      url: z.url().optional().describe('Boards Manager address, when the board is not in the Arduino index'),
-      plug: text
-        .optional()
-        .describe('What helps when the board does not show up, such as a button to hold or a driver'),
-      replace: z
-        .record(z.string(), z.strictObject({ include: z.string(), library: z.string() }))
-        .optional()
-        .describe('Header files that have another name on this board'),
-    })
-    .optional(),
-  chip: z.enum(['atmega328p', 'atmega2560']).optional().describe('Lets the simulator run the real firmware'),
-  volts: z.number().positive().default(5),
-  analogMax: z.int().positive().default(1023),
-  weakPins: z
-    .boolean()
-    .optional()
-    .describe('The pins give a signal, but too little current for an LED, as on a Jetson'),
-  pins: z
-    .strictObject({ top: z.array(Pin).default([]), bottom: z.array(Pin).default([]) })
-    .default({ top: [], bottom: [] }),
-  parts: z.array(PartUse).default([]).describe('Parts that are built in'),
-  robot: z
-    .strictObject({
-      model: z
-        .string()
-        .describe(
-          'MuJoCo model file in this pack. Actuators and sites named like a part belong to that part',
-        ),
-      visual: z
-        .string()
-        .optional()
-        .describe('GLB file for the 3D view, with one node for each body of the model'),
-      driver: z
-        .enum(['parts', 'luma'])
-        .default('parts')
-        .describe('What moves the robot: its parts, or the walking controller of Luma-1'),
-    })
-    .optional(),
+  picture: z.string().describe('PNG or WebP file in this pack'),
+  model: z.string().describe('MuJoCo model file in this pack'),
+  visual: z.string().describe('GLB file for the 3D view, with one node for each body of the model'),
 })
-export type Board = z.infer<typeof Board>
-
-/** What a part is to the simulator and to the drawing on the stage. */
-export const kinds = [
-  'light',
-  'rgb',
-  'sound',
-  'servo',
-  'motor',
-  'output',
-  'button',
-  'digital',
-  'analog',
-  'distance',
-  'screen',
-  'other',
-] as const
-export type Kind = (typeof kinds)[number]
-
-/** Pins the simulator looks for. A kind that is not listed here uses its first pin. */
-export const roles: Partial<Record<Kind, string[]>> = {
-  rgb: ['red', 'green', 'blue'],
-  motor: ['in1', 'in2'],
-  distance: ['trig', 'echo'],
-}
-
-const Part = z
-  .strictObject({
-    id,
-    name,
-    kind: z.enum(kinds),
-    about: text.optional(),
-    wiring: text.optional().describe('How to connect the real thing'),
-    weakWiring: text.optional().describe('The same for a board with weak pins, if it is different there'),
-    pins: z.record(
-      variable,
-      z.strictObject({ name, needs: z.enum(needs).default('digital'), likes: z.enum(needs).optional() }),
-    ),
-    unit: z.string().max(12).optional(),
-    min: z.number().optional(),
-    max: z.number().optional(),
-    start: z.number().optional().describe('Value in the simulator before you change it'),
-    volts: z
-      .tuple([z.number(), z.number()])
-      .optional()
-      .describe('Voltage at min and at max. Left out: from 0 to full'),
-    arduino: Code.optional(),
-    python: Code.optional(),
-  })
-  .superRefine((p, ctx) => {
-    for (const role of roles[p.kind] ?? [])
-      if (!p.pins[role])
-        ctx.addIssue({
-          code: 'custom',
-          path: ['pins'],
-          message: `a part of the kind "${p.kind}" needs a pin called "${role}"`,
-        })
-  })
-export type Part = z.infer<typeof Part>
+export type Robot = z.infer<typeof Robot>
 
 const Input = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('number'), default: z.number().optional() }),
@@ -209,11 +52,9 @@ const Input = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('choice'),
     options: z
-      .array(z.strictObject({ text: z.string().min(1), value: z.string(), python: z.string().optional() }))
+      .array(z.strictObject({ text: z.string().min(1), value: z.string() }))
       .min(1, 'give at least one option'),
   }),
-  z.strictObject({ type: z.literal('part'), part: ref, needs: z.enum(needs).optional() }),
-  z.strictObject({ type: z.literal('pin'), needs: z.enum(needs).default('digital') }),
   z.strictObject({
     type: z.literal('variable'),
     default: z.string().default('number'),
@@ -239,10 +80,8 @@ const Block = z
       .optional()
       .describe('What a value block gives back'),
     inputs: z.record(variable, Input).default({}),
-    arduino: Code.optional(),
     python: Code.optional(),
     help: text.optional(),
-    boards: z.array(ref).optional().describe('Show it only for these boards'),
   })
   .superRefine((b, ctx) => {
     const said = [...b.text.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
@@ -254,12 +93,8 @@ const Block = z
         ctx.addIssue({ code: 'custom', path: ['inputs', n], message: `the text never uses {${n}}` })
     if (b.shape === 'value' && !b.gives)
       ctx.addIssue({ code: 'custom', path: ['gives'], message: 'say what this value block gives back' })
-    if (b.shape !== 'start' && !b.arduino && !b.python)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['arduino'],
-        message: 'write code for Arduino, for Python, or for both',
-      })
+    if (b.shape !== 'start' && !b.python)
+      ctx.addIssue({ code: 'custom', path: ['python'], message: 'write the Python code of this block' })
   })
 export type Block = z.infer<typeof Block>
 
@@ -268,10 +103,6 @@ export type Category = z.infer<typeof Category>
 
 /** Something that has to be true before a lesson is done. */
 const Goal = z.union([
-  z
-    .strictObject({ part: variable, changes: z.int().positive() })
-    .describe('The part switches this many times'),
-  z.strictObject({ part: variable, reaches: z.number(), within: z.number().default(3) }),
   z.strictObject({ says: z.string() }).describe('The console shows this text'),
   z.strictObject({ uses: ref }).describe('The program contains this block'),
   z.strictObject({ robot: z.enum(['distance', 'turned']), atLeast: z.number() }),
@@ -313,10 +144,6 @@ const World = z.strictObject({
       }),
     )
     .default([]),
-  line: z
-    .array(z.tuple([z.number(), z.number()]))
-    .default([])
-    .describe('A black line on the floor, point by point'),
 })
 export type World = z.infer<typeof World>
 
@@ -344,8 +171,7 @@ export const Pack = z.strictObject({
   website: z.url().optional(),
   license: z.string().max(40).optional(),
   categories: list(Category),
-  boards: list(Board),
-  parts: list(Part),
+  robots: list(Robot),
   blocks: list(Block),
   worlds: list(World),
   examples: list(Example),
@@ -356,9 +182,8 @@ export type Pack = z.infer<typeof Pack>
 export const Project = z.strictObject({
   format: z.literal(FORMAT, 'this project needs another version of Island Studio'),
   name,
-  board: ref,
+  robot: ref,
   mode: z.enum(['blocks', 'code']),
-  parts: z.array(PartUse).default([]),
   world: ref.optional(),
   packs: z
     .record(z.string(), z.string())
@@ -400,12 +225,11 @@ function where(path: PropertyKey[], value: unknown) {
   return out.join(' › ') || 'file'
 }
 
-/** Everything from all packs, found by its full name such as "parts/led". */
+/** Everything from all packs, found by its full name such as "luma-1/walk". */
 export interface Catalog {
   packs: Record<string, Pack & { builtin: boolean }>
   categories: Record<string, Category>
-  boards: Record<string, Board>
-  parts: Record<string, Part>
+  robots: Record<string, Robot>
   blocks: Record<string, Block>
   worlds: Record<string, World>
   examples: Record<string, Example>
@@ -415,8 +239,7 @@ export function catalog(packs: (Pack & { builtin: boolean })[]): Catalog {
   const all: Catalog = {
     packs: {},
     categories: {},
-    boards: {},
-    parts: {},
+    robots: {},
     blocks: {},
     worlds: {},
     examples: {},
@@ -425,16 +248,9 @@ export function catalog(packs: (Pack & { builtin: boolean })[]): Catalog {
   for (const pack of packs) {
     const full = (r: string) => (r.includes('/') ? r : `${pack.id}/${r}`)
     all.packs[pack.id] = pack
-    for (const key of ['categories', 'parts', 'worlds', 'examples'] as const)
+    for (const key of ['categories', 'robots', 'worlds', 'examples'] as const)
       for (const item of pack[key]) (all[key] as Record<string, unknown>)[full(item.id)] = item
-    for (const b of pack.boards)
-      all.boards[full(b.id)] = { ...b, parts: b.parts.map((p) => ({ ...p, part: full(p.part) })) }
-    for (const b of pack.blocks) {
-      const inputs = Object.fromEntries(
-        Object.entries(b.inputs).map(([k, v]) => [k, v.type === 'part' ? { ...v, part: full(v.part) } : v]),
-      )
-      all.blocks[full(b.id)] = { ...b, category: full(b.category), inputs, boards: b.boards?.map(full) }
-    }
+    for (const b of pack.blocks) all.blocks[full(b.id)] = { ...b, category: full(b.category) }
     for (const l of pack.lessons)
       all.lessons[full(l.id)] = {
         ...l,

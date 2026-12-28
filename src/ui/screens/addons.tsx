@@ -1,27 +1,22 @@
 import {
-  IconCpu,
-  IconDownload,
   IconEdit,
   IconFileExport,
   IconFileImport,
   IconPackage,
-  IconPlugConnected,
   IconPlus,
   IconPuzzle,
-  IconSearch,
   IconTrash,
 } from '@tabler/icons-react'
-import { useEffect, useState } from 'react'
-import type { InstalledPack, Library, Preview } from '../../shared/api.ts'
-import { Button, Dialog, Empty, Field, IconButton, Menu, Segments, Text } from '../kit.tsx'
-import { BlockMaker, BoardMaker, newPack, PackText, PartMaker } from '../Makers.tsx'
-import { attempt, call, get, learnInfo, note, set, useStore } from '../store.ts'
+import { useState } from 'react'
+import type { InstalledPack, Preview } from '../../shared/api.ts'
+import { Button, Dialog, Empty, Field, IconButton, Menu, Text } from '../kit.tsx'
+import { BlockMaker, newPack, PackText } from '../Makers.tsx'
+import { attempt, call, learnInfo, note, useStore } from '../store.ts'
 
-const many = (n: number, one: string) => `${n} ${n === 1 ? one : one === 'library' ? 'libraries' : `${one}s`}`
+const many = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 export const contents = (p: InstalledPack | Preview['pack']) =>
   [
-    many(p.boards.length, 'board'),
-    many(p.parts.length, 'part'),
+    many(p.robots.length, 'robot'),
     many(p.blocks.length, 'block'),
     many(p.worlds.length, 'world'),
     many(p.examples.length, 'example'),
@@ -90,7 +85,6 @@ export function Import({ preview, onClose }: { preview: Preview; onClose: () => 
     note(`${pack.name} is ready to use.`)
     onClose()
   }
-  const names = [...pack.boards, ...pack.parts].map((x) => x.name)
   return (
     <Dialog
       title={`Add “${pack.name}”?`}
@@ -112,15 +106,6 @@ export function Import({ preview, onClose }: { preview: Preview; onClose: () => 
         <dd>{preview.replaces ? `${pack.version}, replaces ${preview.replaces}` : pack.version}</dd>
         <dt>In it</dt>
         <dd>{contents(pack)}</dd>
-        {names.length > 0 && (
-          <>
-            <dt>Names</dt>
-            <dd>
-              {names.slice(0, 12).join(', ')}
-              {names.length > 12 ? ' and more' : ''}
-            </dd>
-          </>
-        )}
       </dl>
       {preview.replaces && (
         <p>
@@ -128,106 +113,10 @@ export function Import({ preview, onClose }: { preview: Preview; onClose: () => 
         </p>
       )}
       <p>
-        The blocks of an add-on write code into your programs, and that code runs on your boards. Add it only
+        The blocks of an add-on write code into your programs, and that code runs on your robot. Add it only
         if you trust the person it comes from.
       </p>
     </Dialog>
-  )
-}
-
-function Libraries() {
-  const [words, setWords] = useState(get().library ?? '')
-  const [list, setList] = useState<Library[]>()
-  const [busy, setBusy] = useState('')
-  const [ready, setReady] = useState<boolean>()
-  const load = async (w: string) => {
-    setBusy('search')
-    setList(await attempt(() => call('libraries', w)))
-    setBusy('')
-  }
-  useEffect(() => {
-    void call('arduino').then((a) => {
-      setReady(!!a)
-      if (a) void load(words)
-    })
-    return () => set({ library: undefined })
-  }, [])
-  const act = async (name: string, job: () => Promise<unknown>, done: string) => {
-    setBusy(name)
-    const ok = await attempt(async () => (await job(), true))
-    if (ok) note(done)
-    await load(words)
-  }
-  if (ready === false)
-    return (
-      <Empty
-        title="The Arduino tools are not installed yet"
-        action={<Button onClick={() => set({ screen: 'settings' })}>Open Settings</Button>}
-      >
-        Studio uses the official tools of Arduino to compile, to upload and to find libraries.
-      </Empty>
-    )
-  return (
-    <div className="stack">
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void load(words)
-        }}
-      >
-        <Text
-          value={words}
-          placeholder="Search all Arduino libraries"
-          aria-label="Search all Arduino libraries"
-          onChange={(e) => setWords(e.target.value)}
-        />
-        <Button type="submit" icon={IconSearch} busy={busy === 'search'}>
-          Search
-        </Button>
-        <Button icon={IconFileImport} onClick={() => void act('file', () => call('chooseLibrary'), 'Done.')}>
-          Add a .zip file
-        </Button>
-      </form>
-      {list && !list.length && (
-        <Empty title={words ? 'No library has these words' : 'No libraries are installed yet'}>
-          {words
-            ? 'Try the name of the chip or the sensor, such as BME280.'
-            : 'Search for the name of your sensor or motor driver.'}
-        </Empty>
-      )}
-      <ul className="list">
-        {list?.map((l) => (
-          <li key={l.name}>
-            <div className="list-text">
-              <strong>{l.name}</strong>
-              <span>{l.about}</span>
-              <small>
-                {l.installed ? `Installed, version ${l.installed}` : `Version ${l.version}`}
-                {l.author && `. ${l.author}`}
-              </small>
-            </div>
-            {l.installed ? (
-              <IconButton
-                icon={IconTrash}
-                label={`Remove ${l.name}`}
-                onClick={() => void act(l.name, () => call('removeLibrary', l.name), `${l.name} is removed.`)}
-              />
-            ) : (
-              <Button
-                icon={IconDownload}
-                busy={busy === l.name}
-                onClick={() =>
-                  void act(l.name, () => call('installLibrary', l.name), `${l.name} is installed.`)
-                }
-              >
-                Install
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 
@@ -294,8 +183,7 @@ function PackRow({ pack }: { pack: InstalledPack }) {
 
 export default function Addons() {
   const { info } = useStore()
-  const [tab, setTab] = useState<'packs' | 'libraries'>(get().library ? 'libraries' : 'packs')
-  const [maker, setMaker] = useState<'block' | 'part' | 'board' | 'pack'>()
+  const [maker, setMaker] = useState<'block' | 'pack'>()
   const [name, setName] = useState('')
   const [preview, setPreview] = useState<Preview>()
   const own = info!.packs.filter((p) => !p.builtin)
@@ -306,7 +194,7 @@ export default function Addons() {
         <div>
           <h1>Add-ons</h1>
           <p>
-            Boards, parts and blocks from others, or your own. Everything that comes with Studio is made in
+            Blocks, worlds and lessons from others, or your own. Everything that comes with Studio is made in
             the same way, so yours can do just as much.
           </p>
         </div>
@@ -328,18 +216,6 @@ export default function Addons() {
                 run: () => setMaker('block'),
               },
               {
-                text: 'A part',
-                hint: 'A sensor, a light or a motor that is not in the list',
-                icon: IconPlugConnected,
-                run: () => setMaker('part'),
-              },
-              {
-                text: 'A board',
-                hint: 'Any Arduino-compatible board, or a computer with pins',
-                icon: IconCpu,
-                run: () => setMaker('board'),
-              },
-              {
                 text: 'An empty add-on',
                 hint: 'To share something with its own name',
                 icon: IconPackage,
@@ -356,54 +232,36 @@ export default function Addons() {
           </Button>
         </div>
       </header>
-      <Segments
-        label="Kind of add-on"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: 'packs', text: 'Boards, parts and blocks', icon: IconPuzzle },
-          { value: 'libraries', text: 'Arduino libraries', icon: IconPackage },
-        ]}
-      />
-      {tab === 'libraries' ? (
-        <Libraries />
-      ) : (
-        <>
-          <section>
-            <h2>Yours</h2>
-            {own.length ? (
-              <ul className="list">
-                {own.map((p) => (
-                  <PackRow key={p.id} pack={p} />
-                ))}
-              </ul>
-            ) : (
-              <Empty title="Nothing added yet">
-                Drop an .islandpack file onto this window, press Import, or make your own block, part or
-                board.
-              </Empty>
-            )}
-            {info!.broken.map((b) => (
-              <p key={b.folder} className="banner">
-                <strong>{b.folder.split(/[/\\]/).pop()}</strong> could not be read. {b.message}
-              </p>
+      <section>
+        <h2>Yours</h2>
+        {own.length ? (
+          <ul className="list">
+            {own.map((p) => (
+              <PackRow key={p.id} pack={p} />
             ))}
-          </section>
-          <section>
-            <h2>Comes with Studio</h2>
-            <ul className="list">
-              {info!.packs
-                .filter((p) => p.builtin)
-                .map((p) => (
-                  <PackRow key={p.id} pack={p} />
-                ))}
-            </ul>
-          </section>
-        </>
-      )}
+          </ul>
+        ) : (
+          <Empty title="Nothing added yet">
+            Drop an .islandpack file onto this window, press Import, or make your own block.
+          </Empty>
+        )}
+        {info!.broken.map((b) => (
+          <p key={b.folder} className="banner">
+            <strong>{b.folder.split(/[/\\]/).pop()}</strong> could not be read. {b.message}
+          </p>
+        ))}
+      </section>
+      <section>
+        <h2>Comes with Studio</h2>
+        <ul className="list">
+          {info!.packs
+            .filter((p) => p.builtin)
+            .map((p) => (
+              <PackRow key={p.id} pack={p} />
+            ))}
+        </ul>
+      </section>
       {maker === 'block' && <BlockMaker onClose={close} />}
-      {maker === 'part' && <PartMaker onClose={close} />}
-      {maker === 'board' && <BoardMaker onClose={close} onDone={close} />}
       {maker === 'pack' && (
         <Dialog
           title="New add-on"
@@ -424,7 +282,7 @@ export default function Addons() {
             </>
           }
         >
-          <Field label="Name" hint="Such as the name of your kit, your school or your robot.">
+          <Field label="Name" hint="Such as the name of your class, your club or your school.">
             <Text autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           </Field>
         </Dialog>

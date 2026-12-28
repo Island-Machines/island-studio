@@ -1,22 +1,22 @@
-// The whole way to a Jetson or a robot: a real SSH connection, the real run.py, and stand-ins for pins and robot.
+// The whole way to a real robot: a real SSH connection, the real run.py, and a stand-in for the robot itself.
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test as plain } from 'vitest'
-import { Computer, type Ending, pinTrouble, type Target } from '../src/main/computer.ts'
+import { Computer, type Ending, type Target } from '../src/main/computer.ts'
 import { root } from './helpers.ts'
 import { computer, until } from './robot/server.ts'
 
 const files = Object.fromEntries(
-  ['run.py', 'island/__init__.py', 'island/robots.py', 'island/_gpio.py', 'island/_luma.py'].map((n) => [
+  ['run.py', 'island/__init__.py', 'island/robots.py', 'island/_real.py', 'island/_luma.py'].map((n) => [
     n,
     new Uint8Array(readFileSync(join(root, 'python', n))),
   ]),
 )
 const sleep = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000))
 
-/** Every test has a computer of its own, so that they can run side by side. */
-async function place(robot = false) {
-  const there = await computer(robot)
+/** Every test has a robot of its own, so that they can run side by side. */
+async function place(awake: boolean) {
+  const there = await computer(awake)
   const target = (change?: Partial<Target>): Target => ({
     host: '127.0.0.1',
     port: there.port,
@@ -43,7 +43,6 @@ async function place(robot = false) {
       c.run(
         target(),
         () => {},
-        robot ? 'luma' : '',
         { ...files, 'main.py': new TextEncoder().encode('from island import *\n' + code) },
         {
           text: (t) => {
@@ -61,9 +60,10 @@ async function place(robot = false) {
   return { ...there, target, run, hang }
 }
 type Place = Awaited<ReturnType<typeof place>>
-const test = plain.extend<{ jetson: Place; luma: Place }>({
-  jetson: async ({}, use) => {
-    const c = await place()
+const test = plain.extend<{ asleep: Place; luma: Place }>({
+  /** Its computer is on, but nobody has told it to stand. */
+  asleep: async ({}, use) => {
+    const c = await place(false)
     await use(c)
     c.close()
   },
@@ -75,28 +75,21 @@ const test = plain.extend<{ jetson: Place; luma: Place }>({
   },
 })
 
-plain('a Jetson whose pins need an update says so', () => {
-  const release = (r: number, revision: string) =>
-    pinTrouble(`# R${r} (release), REVISION: ${revision}, GCID: 1, BOARD: generic, EABI: aarch64`)
-  expect(release(36, '4.4')).toMatch('JetPack 6.2.2')
-  expect([release(36, '5.0'), release(39, '2.0'), release(35, '4.1'), pinTrouble()].join('')).toBe('')
-})
-
-// The other computer always runs Linux.
+// The computer of a robot always runs Linux.
 describe.skipIf(process.platform === 'win32')(
-  'a computer in the network',
+  'a robot in the network',
   { timeout: 40_000, concurrent: true },
   () => {
-    test('says what it is, and tells wrong passwords and strangers apart', async ({ jetson: { target } }) => {
+    test('says what it is, and tells wrong passwords and strangers apart', async ({ asleep: { target } }) => {
       const c = new Computer()
       let key = ''
       expect(await c.test(target(), (k) => (key = k))).toMatch(/, Python 3\.\d+/)
       await c.test(target({ key }), () => {})
       await expect(c.test(target({ password: 'no' }), () => {})).rejects.toThrow('password is wrong')
-      await expect(c.test(target({ key: 'other' }), () => {})).rejects.toThrow('not the computer you saved')
+      await expect(c.test(target({ key: 'other' }), () => {})).rejects.toThrow('not the robot you saved')
     })
 
-    test('runs a program that talks, listens and makes a mistake', async ({ jetson: { run } }) => {
+    test('runs a program that talks, listens and makes a mistake', async ({ asleep: { run } }) => {
       let asked = false
       const r = await run(
         'say("Name?", 1.5)\nname = read_line()\nsay("Hi", name)\nimport helper',
@@ -114,65 +107,42 @@ describe.skipIf(process.platform === 'win32')(
       })
     })
 
-    test('drives the pins and leaves them off', async ({ jetson: { run, read } }) => {
-      const r = await run(`led, dim, eyes, buzzer = LED(7), LED(32), DistanceSensor(13, 11), Buzzer(15)
-led.on()
-dim.dim(25)
-Servo(33).turn(90)
-buzzer.play(440, 0.01)
-if Button(12).pressed:
-    say(sorted(eyes.distance for _ in range(15))[7])  # the middle one: a busy computer spoils a few
-led.dim(50)`)
-      expect(Number(r.text)).toBeGreaterThan(15)
-      expect(Number(r.text)).toBeLessThan(40)
-      expect(r.end.message).toMatch(/^Pin 7 cannot dim.*use pin 15, 32 or 33/)
-      const pins = read('pins.txt').split('\n')
-      expect(pins.slice(0, 8)).toEqual([
-        '7 out 1',
-        '32 1000 Hz 25.0 %',
-        '33 50 Hz 7.4 %',
-        '15 440 Hz 50.0 %',
-        '15 440 Hz 0.0 %',
-        '12 in',
-        '11 in',
-        '13 out 0',
-      ])
-      expect(pins.slice(-7)).toEqual(['7 0', '32 off', '33 off', '15 off', '13 0', 'the end', ''])
-      expect((await run('LED(9).on()')).end.message).toMatch(/^Pin 9 cannot be used/)
-    })
-
     test.for([
       ['waits', 'wait(60)', 1.5],
       ['is just ending', '', 1.5],
-      ['refuses', 'while True:\n    try:\n        led.on()\n    except BaseException:\n        pass', 4],
-    ] as const)('stops a program that %s', async ([, code, most], { jetson: { run, read } }) => {
+      ['refuses', 'while True:\n    try:\n        wait(1)\n    except BaseException:\n        pass', 4],
+    ] as const)('stops a program that %s', async ([, code, most], { asleep: { run } }) => {
       let since = 0
-      const r = await run(`led = LED(7)\nled.on()\nsay("on")\n${code}`, (c) => {
+      const r = await run(`say("on")\n${code}`, (c) => {
         since ||= Date.now()
         c.stop()
       })
       expect(r.end).toEqual({})
       expect((Date.now() - since) / 1000).toBeLessThan(most)
-      expect(read('pins.txt')).toMatch(/\n7 0\nthe end\n$/)
     })
 
     test.for([
       ['talks', 'while True:\n    say("still here")\n    wait(0.05)'],
       ['waits', 'wait(60)'],
       [
-        'cannot reach its robot',
-        'import sys, types\nsys.modules["island._luma"] = types.SimpleNamespace(last_halt=lambda: 1 / 0)\nwait(60)',
+        'refuses to, and cannot reach its robot',
+        'from island import _luma\n_luma.halt = lambda: 1 / 0\nwhile True:\n    try:\n        wait(60)\n    except BaseException:\n        pass',
       ],
-    ])(
-      'leaves no pin on when the connection breaks and the program %s',
-      async ([, code], { jetson: { run, read } }) => {
-        void run(`led = LED(7)\nled.on()\nsay("on")\n${code}`, (c) => c['client']?.destroy())
-        await until(() => read('pins.txt').includes('the end'), 8)
-        expect(read('pins.txt')).toMatch(/\n7 0\nthe end\n$/)
-      },
-    )
+    ])('ends when the connection breaks and the program %s', async ([, code], { asleep: { run, read } }) => {
+      const itself = 'import os\nopen("../../program.pid", "w").write(str(os.getpid()))\nsay("on")\n'
+      void run(itself + code, (c) => c['client']?.destroy())
+      await until(() => !!read('program.pid'))
+      const lives = () => {
+        try {
+          return process.kill(Number(read('program.pid')), 0)
+        } catch {
+          return false
+        }
+      }
+      await until(() => !lives(), 8)
+    })
 
-    describe('Luma-1', () => {
+    describe('that stands', () => {
       /** Waits until the robot has nothing left to do. A walk that nobody ends takes twice as long. */
       const rests = (l: Place) => until(() => l.state().state === 'ready' && l.state().phase === 'stand', 15)
       const step = 'walks 0.0 0.1 0.0\nstands\n'

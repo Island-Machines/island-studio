@@ -1,5 +1,5 @@
 // The desktop side: one window, and the few things a web page may not do by itself.
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, extname, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -17,10 +17,9 @@ import {
   session,
   shell,
 } from 'electron'
-import type { Api, Computer as Saved, Events, Info, Settings, Sketch } from '../shared/api.ts'
-import { FORMAT, Pack, parse } from '../shared/format.ts'
-import { packFolders, readPack } from '../shared/packs.ts'
-import { Arduino } from './arduino.ts'
+import type { Api, Computer as Saved, Events, Info, Settings } from '../shared/api.ts'
+import { FORMAT } from '../shared/format.ts'
+import { packFolders, readAddon, readPack } from '../shared/packs.ts'
 import { Computer, type Target } from './computer.ts'
 import * as disk from './disk.ts'
 
@@ -51,8 +50,6 @@ const file = join(data, 'settings.json')
 const settings: Settings = {
   theme: 'system',
   textSize: 14,
-  arduinoCli: '',
-  boardUrls: [],
   recent: [],
   lessons: [],
   computers: [],
@@ -106,7 +103,7 @@ function readPacks(): Pick<Info, 'packs' | 'broken'> {
   ] as const)
     for (const folder of packFolders(from))
       try {
-        const pack = readPack(folder)
+        const pack = builtin ? readPack(folder) : readAddon(readPack(folder), 'pack.json')
         if (packs.some((p) => p.id === pack.id))
           throw new Error(`Another add-on already has the name "${pack.id}".`)
         packs.push({ ...pack, builtin, base: `/packs/${pack.id}/` })
@@ -115,7 +112,7 @@ function readPacks(): Pick<Info, 'packs' | 'broken'> {
         broken.push({ folder, message: (e as Error).message })
       }
   // The core comes first, then in the order of the names, so that menus never jump around.
-  const order = ['core', 'parts', 'boards', 'rover', 'luma-1', 'learn']
+  const order = ['core', 'luma-1', 'learn']
   const place = (id: string) => order.indexOf(id) + 1 || 99
   packs.sort((a, b) => place(a.id) - place(b.id) || a.name.localeCompare(b.name))
   return { packs, broken }
@@ -171,22 +168,10 @@ const askSave = async (name: string, kind: string, extension: string) =>
     })
   ).filePath
 
-// ---- tools
-const arduino = new Arduino(
-  data,
-  () => ({ path: settings.arduinoCli, urls: settings.boardUrls }),
-  (line) => send('work', line),
-)
+// ---- the other computer
 const computer = new Computer()
-/** The program that is on its way to a board or computer. Stop cancels it. */
+/** The program that is on its way there. Stop cancels it. */
 let start = new AbortController()
-/** Runs a job that needs a board package, and installs the package first when it is missing. */
-async function withCore(s: Sketch, job: () => ReturnType<Arduino['compile']>) {
-  const first = await job()
-  if (!first.needs) return first
-  await arduino.installCore(first.needs.core, s.board.url)
-  return job()
-}
 async function target(id: string, password = ''): Promise<[Target, (key: string) => void]> {
   const c = settings.computers.find((x) => x.id === id)
   if (!c) throw new Error('This computer is not in the list any more.')
@@ -199,9 +184,9 @@ async function target(id: string, password = ''): Promise<[Target, (key: string)
     },
   ]
 }
-/** The Python library and the little program that starts yours, for the other computer */
+/** The Python library and the little program that starts yours, for the robot */
 function robotFiles() {
-  const names = ['run.py', 'island/__init__.py', 'island/robots.py', 'island/_gpio.py', 'island/_luma.py']
+  const names = ['run.py', 'island/__init__.py', 'island/robots.py', 'island/_real.py', 'island/_luma.py']
   return Object.fromEntries(names.map((n) => [n, new Uint8Array(readFileSync(join(root, 'python', n)))]))
 }
 
@@ -210,14 +195,10 @@ const api: {
 } = {
   info,
   settings(change) {
-    const { theme, textSize, arduinoCli, boardUrls, lessons } = { ...settings, ...change }
+    const { theme, textSize, lessons } = { ...settings, ...change }
     if (!['system', 'light', 'dark'].includes(theme) || !(textSize >= 10 && textSize <= 28))
       throw new Error('This setting is not possible.')
-    if (arduinoCli && !/^arduino-cli/i.test(basename(arduinoCli)))
-      throw new Error('Choose the program called arduino-cli.')
-    for (const u of boardUrls)
-      if (!/^https?:\/\/\S+$/.test(u)) throw new Error(`"${u}" is not a web address.`)
-    Object.assign(settings, { theme, textSize, arduinoCli, boardUrls, lessons })
+    Object.assign(settings, { theme, textSize, lessons })
     nativeTheme.themeSource = theme
     keep()
     return info().settings
@@ -290,7 +271,7 @@ const api: {
     if (known?.builtin) throw new Error(`The name "${pack.id}" belongs to an add-on that comes with Studio.`)
     disk.write(
       join(disk.inside(addons, pack.id), 'pack.json'),
-      JSON.stringify(parse(Pack, { ...pack, format: FORMAT }, 'This add-on'), null, 2) + '\n',
+      JSON.stringify(readAddon({ ...pack, format: FORMAT }, 'This add-on'), null, 2) + '\n',
     )
     return info()
   },
@@ -305,39 +286,6 @@ const api: {
     if (to) disk.write(to, disk.zip(from))
     return to || undefined
   },
-
-  arduino: () => arduino.status(),
-  installArduino: () => arduino.install(),
-  findBoards: (words) => arduino.findBoards(words),
-  installCore: (core, url) => arduino.installCore(core, url),
-  libraries: (words) => arduino.libraries(words),
-  installLibrary: (name) => arduino.installLibrary(name),
-  removeLibrary: (name) => arduino.removeLibrary(name),
-  async chooseLibrary() {
-    const path = await ask({
-      title: 'Add an Arduino library',
-      properties: ['openFile'],
-      filters: [{ name: 'Arduino library', extensions: ['zip'] }],
-    })
-    if (path) await arduino.addLibrary(path)
-    return path && basename(path, '.zip')
-  },
-  compile: (s) => withCore(s, () => arduino.compile(s)),
-  upload(s, port) {
-    const { signal } = (start = new AbortController())
-    return withCore(s, () => arduino.upload(s, port, signal))
-  },
-  watchPorts: () => arduino.watchPorts((now) => send('plugged', now)),
-  openMonitor: (port, fqbn, speed) =>
-    arduino.openMonitor(
-      port,
-      fqbn,
-      speed,
-      (text) => send('text', text),
-      (message) => send('ended', { message }),
-    ),
-  writeMonitor: (text) => arduino.writeMonitor(text),
-  closeMonitor: () => arduino.closeMonitor(),
 
   canKeepPasswords,
   async saveComputer(c, password) {
@@ -378,13 +326,12 @@ const api: {
     return info().settings
   },
   testComputer: async (id, password) => computer.test(...(await target(id, password))),
-  async runOnComputer(id, robot, files, password) {
+  async runOnComputer(id, files, password) {
     const { signal } = (start = new AbortController())
     const to = await target(id, password)
     if (signal.aborted) return send('ended', {})
     await computer.run(
       ...to,
-      robot,
       {
         ...Object.fromEntries(Object.entries(files).map(([n, t]) => [n, new TextEncoder().encode(t)])),
         ...robotFiles(),
@@ -491,17 +438,13 @@ function createWindow() {
   page.on('before-input-event', (_, key) => {
     if (key.type === 'keyDown' && key.key === 'F12') page.toggleDevTools()
   })
-  const letGo = () => {
-    arduino.closeMonitor()
-    computer.stop()
-  }
   window.on('closed', () => {
     window = undefined
-    letGo()
+    computer.stop()
   })
   // The page broke down, and its Stop button with it. So a robot has to stop by itself.
   page.on('render-process-gone', () => {
-    letGo()
+    computer.stop()
     page.reload()
   })
   void window.loadURL(`${ORIGIN}/`)
@@ -514,7 +457,6 @@ else {
     window?.focus()
   })
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => arduino.close())
   ipcMain.handle('call', async (event, name: keyof Api, args: unknown[]) => {
     if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`) || !Object.hasOwn(api, name))
       return { error: 'This is not possible.' }
@@ -526,7 +468,6 @@ else {
   })
   void app.whenReady().then(() => {
     mkdirSync(projects, { recursive: true })
-    rmSync(join(data, 'build'), { recursive: true, force: true })
     nativeTheme.themeSource = settings.theme
     // macOS finds copy, paste and quit through the menu. Everywhere else the window has all it needs.
     Menu.setApplicationMenu(

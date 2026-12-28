@@ -1,23 +1,15 @@
-"""Robots that do more than switch pins. `robot` is the robot of your project."""
+"""The robots of Island Machines. `robot` is the robot of your project."""
 
 import json
-import os
 
 try:
-    import _island_simulator as _board
+    import _island_simulator as _simulator
 except ImportError:
-    _board = None
+    _simulator = None
 
 
 class RobotError(Exception):
     pass
-
-
-class _Robot:
-    name = "This board"
-
-    def __getattr__(self, word):
-        raise RobotError(f"{self.name} has no robot that can {word.replace('_', ' ')}. Choose a robot such as Luma-1 for this project.")
 
 
 class Luma:
@@ -88,21 +80,15 @@ class Luma:
 
 
 def _simulated(command, **values):
-    answer = json.loads(_board.robot(command, json.dumps(values)))
+    answer = json.loads(_simulator.robot(command, json.dumps(values)))
     if "error" in answer:
         raise RobotError(answer["error"])
     return answer.get("value")
 
 
-def _choose():
-    kind = _board.robot_kind() if _board else os.environ.get("ISLAND_ROBOT", "")
-    if kind != "luma":
-        return _Robot()
-    if _board:
-        return Luma(_simulated)
+if _simulator:
+    robot = Luma(_simulated)
+else:
     from ._luma import send
 
-    return Luma(send)
-
-
-robot = _choose()
+    robot = Luma(send)

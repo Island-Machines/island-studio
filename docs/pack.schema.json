@@ -75,7 +75,7 @@
         "additionalProperties": false
       }
     },
-    "boards": {
+    "robots": {
       "default": [],
       "type": "array",
       "items": {
@@ -89,508 +89,30 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
-          },
-          "maker": {
-            "type": "string",
-            "maxLength": 60
-          },
-          "kind": {
-            "default": "board",
-            "type": "string",
-            "enum": [
-              "board",
-              "computer",
-              "robot"
-            ]
           },
           "about": {
             "type": "string",
             "maxLength": 4000
           },
           "picture": {
-            "description": "SVG, PNG or WebP file in this pack. Left out: Studio draws the pins",
-            "type": "string"
-          },
-          "looks": {
-            "description": "How Studio draws the board",
-            "type": "object",
-            "properties": {
-              "size": {
-                "type": "array",
-                "prefixItems": [
-                  {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                ],
-                "items": false,
-                "minItems": 2,
-                "maxItems": 2,
-                "description": "Width and height in millimetres"
-              },
-              "header": {
-                "default": false,
-                "description": "Both rows of pins sit side by side along the upper edge, as on a Raspberry Pi",
-                "type": "boolean"
-              },
-              "shapes": {
-                "default": [],
-                "description": "Plugs, chips and holes, in millimetres from the upper left corner",
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "at": {
-                      "type": "array",
-                      "prefixItems": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "number"
-                        }
-                      ],
-                      "items": false,
-                      "minItems": 2,
-                      "maxItems": 2
-                    },
-                    "size": {
-                      "type": "array",
-                      "prefixItems": [
-                        {
-                          "type": "number",
-                          "exclusiveMinimum": 0
-                        },
-                        {
-                          "type": "number",
-                          "exclusiveMinimum": 0
-                        }
-                      ],
-                      "items": false,
-                      "minItems": 2,
-                      "maxItems": 2
-                    },
-                    "round": {
-                      "type": "boolean"
-                    },
-                    "turn": {
-                      "type": "number"
-                    },
-                    "text": {
-                      "type": "string",
-                      "maxLength": 24
-                    }
-                  },
-                  "required": [
-                    "at",
-                    "size"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "size"
-            ],
-            "additionalProperties": false
-          },
-          "language": {
             "type": "string",
-            "enum": [
-              "arduino",
-              "python"
-            ]
+            "description": "PNG or WebP file in this pack"
           },
-          "arduino": {
-            "type": "object",
-            "properties": {
-              "fqbn": {
-                "type": "string",
-                "pattern": "^[\\w.-]+:[\\w.-]+:[\\w.-]+(:[\\w.,=-]+)?$"
-              },
-              "url": {
-                "description": "Boards Manager address, when the board is not in the Arduino index",
-                "type": "string",
-                "format": "uri"
-              },
-              "plug": {
-                "description": "What helps when the board does not show up, such as a button to hold or a driver",
-                "type": "string",
-                "maxLength": 4000
-              },
-              "replace": {
-                "description": "Header files that have another name on this board",
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {
-                  "type": "object",
-                  "properties": {
-                    "include": {
-                      "type": "string"
-                    },
-                    "library": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "include",
-                    "library"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "fqbn"
-            ],
-            "additionalProperties": false
-          },
-          "chip": {
-            "description": "Lets the simulator run the real firmware",
+          "model": {
             "type": "string",
-            "enum": [
-              "atmega328p",
-              "atmega2560"
-            ]
+            "description": "MuJoCo model file in this pack"
           },
-          "volts": {
-            "default": 5,
-            "type": "number",
-            "exclusiveMinimum": 0
-          },
-          "analogMax": {
-            "default": 1023,
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
-          },
-          "weakPins": {
-            "description": "The pins give a signal, but too little current for an LED, as on a Jetson",
-            "type": "boolean"
-          },
-          "pins": {
-            "default": {
-              "top": [],
-              "bottom": []
-            },
-            "type": "object",
-            "properties": {
-              "top": {
-                "default": [],
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_.:+-]+( (pwm|analog|input|sda|scl|serial|only|careful|power))*$"
-                }
-              },
-              "bottom": {
-                "default": [],
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_.:+-]+( (pwm|analog|input|sda|scl|serial|only|careful|power))*$"
-                }
-              }
-            },
-            "additionalProperties": false
-          },
-          "parts": {
-            "default": [],
-            "description": "Parts that are built in",
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
-                },
-                "part": {
-                  "type": "string",
-                  "pattern": "^([a-z][a-z0-9-]*\\/)?[a-z][a-z0-9-]*$"
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 60
-                },
-                "pins": {
-                  "default": {},
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "id",
-                "part",
-                "name"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "robot": {
-            "type": "object",
-            "properties": {
-              "model": {
-                "type": "string",
-                "description": "MuJoCo model file in this pack. Actuators and sites named like a part belong to that part"
-              },
-              "visual": {
-                "description": "GLB file for the 3D view, with one node for each body of the model",
-                "type": "string"
-              },
-              "driver": {
-                "default": "parts",
-                "description": "What moves the robot: its parts, or the walking controller of Luma-1",
-                "type": "string",
-                "enum": [
-                  "parts",
-                  "luma"
-                ]
-              }
-            },
-            "required": [
-              "model"
-            ],
-            "additionalProperties": false
+          "visual": {
+            "type": "string",
+            "description": "GLB file for the 3D view, with one node for each body of the model"
           }
         },
         "required": [
           "id",
           "name",
-          "language"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "parts": {
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,39}$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "light",
-              "rgb",
-              "sound",
-              "servo",
-              "motor",
-              "output",
-              "button",
-              "digital",
-              "analog",
-              "distance",
-              "screen",
-              "other"
-            ]
-          },
-          "about": {
-            "type": "string",
-            "maxLength": 4000
-          },
-          "wiring": {
-            "description": "How to connect the real thing",
-            "type": "string",
-            "maxLength": 4000
-          },
-          "weakWiring": {
-            "description": "The same for a board with weak pins, if it is different there",
-            "type": "string",
-            "maxLength": 4000
-          },
-          "pins": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,39}$"
-            },
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 60
-                },
-                "needs": {
-                  "default": "digital",
-                  "type": "string",
-                  "enum": [
-                    "digital",
-                    "input",
-                    "pwm",
-                    "analog",
-                    "sda",
-                    "scl"
-                  ]
-                },
-                "likes": {
-                  "type": "string",
-                  "enum": [
-                    "digital",
-                    "input",
-                    "pwm",
-                    "analog",
-                    "sda",
-                    "scl"
-                  ]
-                }
-              },
-              "required": [
-                "name"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "unit": {
-            "type": "string",
-            "maxLength": 12
-          },
-          "min": {
-            "type": "number"
-          },
-          "max": {
-            "type": "number"
-          },
-          "start": {
-            "description": "Value in the simulator before you change it",
-            "type": "number"
-          },
-          "volts": {
-            "description": "Voltage at min and at max. Left out: from 0 to full",
-            "type": "array",
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "arduino": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "description": "The line or lines this block writes",
-                    "type": "string"
-                  },
-                  "include": {
-                    "description": "Arduino: header files. Python: whole import lines",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "library": {
-                    "description": "Arduino library names, or pip packages",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "declare": {
-                    "description": "Goes above the program, once",
-                    "type": "string"
-                  },
-                  "setup": {
-                    "description": "Runs once at the start",
-                    "type": "string"
-                  },
-                  "functions": {
-                    "description": "Helper functions, one per entry. Each is written once, however many blocks bring it",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "additionalProperties": false
-              }
-            ]
-          },
-          "python": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "description": "The line or lines this block writes",
-                    "type": "string"
-                  },
-                  "include": {
-                    "description": "Arduino: header files. Python: whole import lines",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "library": {
-                    "description": "Arduino library names, or pip packages",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "declare": {
-                    "description": "Goes above the program, once",
-                    "type": "string"
-                  },
-                  "setup": {
-                    "description": "Runs once at the start",
-                    "type": "string"
-                  },
-                  "functions": {
-                    "description": "Helper functions, one per entry. Each is written once, however many blocks bring it",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "additionalProperties": false
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "kind",
-          "pins"
+          "picture",
+          "model",
+          "visual"
         ],
         "additionalProperties": false
       }
@@ -728,9 +250,6 @@
                           },
                           "value": {
                             "type": "string"
-                          },
-                          "python": {
-                            "type": "string"
                           }
                         },
                         "required": [
@@ -744,60 +263,6 @@
                   "required": [
                     "type",
                     "options"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "const": "part"
-                    },
-                    "part": {
-                      "type": "string",
-                      "pattern": "^([a-z][a-z0-9-]*\\/)?[a-z][a-z0-9-]*$"
-                    },
-                    "needs": {
-                      "type": "string",
-                      "enum": [
-                        "digital",
-                        "input",
-                        "pwm",
-                        "analog",
-                        "sda",
-                        "scl"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "part"
-                  ],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "const": "pin"
-                    },
-                    "needs": {
-                      "default": "digital",
-                      "type": "string",
-                      "enum": [
-                        "digital",
-                        "input",
-                        "pwm",
-                        "analog",
-                        "sda",
-                        "scl"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "type"
                   ],
                   "additionalProperties": false
                 },
@@ -838,52 +303,6 @@
               ]
             }
           },
-          "arduino": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "description": "The line or lines this block writes",
-                    "type": "string"
-                  },
-                  "include": {
-                    "description": "Arduino: header files. Python: whole import lines",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "library": {
-                    "description": "Arduino library names, or pip packages",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "declare": {
-                    "description": "Goes above the program, once",
-                    "type": "string"
-                  },
-                  "setup": {
-                    "description": "Runs once at the start",
-                    "type": "string"
-                  },
-                  "functions": {
-                    "description": "Helper functions, one per entry. Each is written once, however many blocks bring it",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "additionalProperties": false
-              }
-            ]
-          },
           "python": {
             "anyOf": [
               {
@@ -893,30 +312,16 @@
                 "type": "object",
                 "properties": {
                   "code": {
-                    "description": "The line or lines this block writes",
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The line or lines this block writes"
                   },
-                  "include": {
-                    "description": "Arduino: header files. Python: whole import lines",
+                  "imports": {
+                    "description": "Whole import lines, such as \"import math\"",
                     "type": "array",
                     "items": {
                       "type": "string"
                     }
-                  },
-                  "library": {
-                    "description": "Arduino library names, or pip packages",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "declare": {
-                    "description": "Goes above the program, once",
-                    "type": "string"
-                  },
-                  "setup": {
-                    "description": "Runs once at the start",
-                    "type": "string"
                   },
                   "functions": {
                     "description": "Helper functions, one per entry. Each is written once, however many blocks bring it",
@@ -926,6 +331,9 @@
                     }
                   }
                 },
+                "required": [
+                  "code"
+                ],
                 "additionalProperties": false
               }
             ]
@@ -933,14 +341,6 @@
           "help": {
             "type": "string",
             "maxLength": 4000
-          },
-          "boards": {
-            "description": "Show it only for these boards",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^([a-z][a-z0-9-]*\\/)?[a-z][a-z0-9-]*$"
-            }
           }
         },
         "required": [
@@ -1041,25 +441,6 @@
               ],
               "additionalProperties": false
             }
-          },
-          "line": {
-            "default": [],
-            "description": "A black line on the floor, point by point",
-            "type": "array",
-            "items": {
-              "type": "array",
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "items": false,
-              "minItems": 2,
-              "maxItems": 2
-            }
           }
         },
         "required": [
@@ -1142,47 +523,6 @@
             "type": "array",
             "items": {
               "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "part": {
-                      "type": "string",
-                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
-                    },
-                    "changes": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "part",
-                    "changes"
-                  ],
-                  "additionalProperties": false,
-                  "description": "The part switches this many times"
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "part": {
-                      "type": "string",
-                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
-                    },
-                    "reaches": {
-                      "type": "number"
-                    },
-                    "within": {
-                      "default": 3,
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "part",
-                    "reaches"
-                  ],
-                  "additionalProperties": false
-                },
                 {
                   "type": "object",
                   "properties": {

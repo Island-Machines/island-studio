@@ -1,8 +1,7 @@
 {
   "format": 1,
   "name": "Your first lines of code",
-  "board": "luma-1/luma-1",
+  "robot": "luma-1/luma-1",
   "mode": "code",
-  "parts": [],
   "packs": {}
 }

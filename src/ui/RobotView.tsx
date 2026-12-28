@@ -5,8 +5,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { World } from '../shared/format.ts'
-import type { Shape } from '../sim/robot.ts'
-import type { Scene } from '../sim/worker.ts'
+import type { Frame, Scene } from '../sim/worker.ts'
 import { IconButton } from './kit.tsx'
 import { onFrame } from './sim.ts'
 import { note, useStore } from './store.ts'
@@ -20,7 +19,6 @@ const look = (dark: boolean) =>
         axis: '#5a5a5a',
         box: '#1c1c1c',
         edge: '#8a8a8a',
-        line: '#f2f2f2',
         robotEdge: '#8f8f8f',
         motor: '#ff2b2b',
         sky: 1.5,
@@ -32,26 +30,11 @@ const look = (dark: boolean) =>
         axis: '#9fa1a5',
         box: '#fafaf8',
         edge: '#7a7a7a',
-        line: '#141414',
         robotEdge: '#3b3b3b',
         motor: '#d3151b',
         sky: 2.6,
         sun: 2.4,
       }
-
-function geometry(s: Shape): THREE.BufferGeometry {
-  const [a, b, c] = s.size
-  if (s.type === 'box') return new THREE.BoxGeometry(2 * a, 2 * b, 2 * c)
-  if (s.type === 'sphere') return new THREE.SphereGeometry(a, 32, 20)
-  if (s.type === 'ellipsoid') return new THREE.SphereGeometry(1, 32, 20).scale(a, b, c)
-  if (s.type === 'capsule') return new THREE.CapsuleGeometry(a, 2 * b, 12, 28).rotateX(Math.PI / 2)
-  if (s.type === 'cylinder') return new THREE.CylinderGeometry(a, a, 2 * b, 40).rotateX(Math.PI / 2)
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(s.vertices!, 3))
-  g.setIndex(new THREE.BufferAttribute(s.faces!, 1))
-  g.computeVertexNormals()
-  return g
-}
 
 class View {
   private renderer: THREE.WebGLRenderer
@@ -72,14 +55,14 @@ class View {
   private watch: ResizeObserver
   private sun = new THREE.DirectionalLight('#ffffff')
 
-  constructor(canvas: HTMLCanvasElement, world: World, dark: boolean, small: boolean) {
+  constructor(canvas: HTMLCanvasElement, world: World, dark: boolean) {
     this.colors = look(dark)
     const { colors: c, scene, camera } = this
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     camera.up.set(0, 0, 1)
     scene.background = new THREE.Color(c.ground)
-    scene.fog = new THREE.Fog(c.ground, small ? 3 : 6, small ? 7 : 14)
+    scene.fog = new THREE.Fog(c.ground, 6, 14)
     scene.add(new THREE.HemisphereLight('#ffffff', '#707070', c.sky))
     const back = new THREE.DirectionalLight('#ffffff', c.sun * 0.5)
     back.position.set(-3, 2, 2)
@@ -98,7 +81,7 @@ class View {
       this.sun.shadow.mapSize.set(1024, 1024)
       this.sun.shadow.radius = 4
     }
-    scene.add(this.grid(small ? 0.2 : 0.5, small ? 8 : 12))
+    scene.add(this.grid(0.5, 12))
     this.controls = new OrbitControls(camera, canvas)
     this.controls.maxPolarAngle = Math.PI / 2 - 0.03
     this.controls.enableDamping = false
@@ -141,17 +124,16 @@ class View {
     this.camera.updateProjectionMatrix()
     this.stale = true
   }
-  private solid(
-    g: THREE.BufferGeometry,
-    color: THREE.ColorRepresentation,
-    edge: THREE.ColorRepresentation = this.colors.edge,
-  ) {
+  private solid(g: THREE.BufferGeometry, color: THREE.ColorRepresentation) {
     const group = new THREE.Group()
     const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1 }))
     mesh.castShadow = true
     group.add(mesh)
     group.add(
-      new THREE.LineSegments(new THREE.EdgesGeometry(g, 35), new THREE.LineBasicMaterial({ color: edge })),
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(g, 35),
+        new THREE.LineBasicMaterial({ color: this.colors.edge }),
+      ),
     )
     return group
   }
@@ -183,7 +165,7 @@ class View {
     g.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3))
     return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true }))
   }
-  /** Walls, boxes and the line on the floor */
+  /** Walls and boxes */
   private build(world: World) {
     world.boxes.forEach((b, i) => {
       const box = this.solid(new THREE.BoxGeometry(...b.size), this.colors.box)
@@ -197,26 +179,9 @@ class View {
         this.walls.push(wall)
       }
     })
-    if (world.line.length > 1) {
-      const [points, faces]: [number[], number[]] = [[], []]
-      world.line.forEach(([x, y], i) => {
-        const [ax, ay] = world.line[Math.max(0, i - 1)]
-        const [bx, by] = world.line[Math.min(world.line.length - 1, i + 1)]
-        const l = Math.hypot(bx - ax, by - ay) || 1
-        const [nx, ny] = [(-(by - ay) / l) * 0.0125, ((bx - ax) / l) * 0.0125]
-        points.push(x + nx, y + ny, 0.001, x - nx, y - ny, 0.001)
-        if (i) faces.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1)
-      })
-      const g = new THREE.BufferGeometry()
-      g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
-      g.setIndex(faces)
-      this.scene.add(
-        new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: this.colors.line, side: THREE.DoubleSide })),
-      )
-    }
   }
 
-  async load(data: Scene, visual?: string) {
+  async load(data: Scene, visual: string) {
     this.names = data.bodies
     for (const name of data.bodies)
       if (!this.bodies.has(name)) {
@@ -224,27 +189,16 @@ class View {
         this.bodies.set(name, body)
         this.scene.add(body)
       }
-    if (visual) {
-      const file = await new GLTFLoader().loadAsync(visual)
-      file.scene.traverse((o) => {
-        o.castShadow = (o as THREE.Mesh).isMesh
-        const m = (o as THREE.Mesh).material as THREE.Material | undefined
-        if (m && 'color' in m && (m.name === 'edge' || m.name === 'motor_edge'))
-          (m.color as THREE.Color).set(m.name === 'edge' ? this.colors.robotEdge : this.colors.motor)
-      })
-      for (const name of data.bodies) {
-        const node = file.scene.getObjectByName(name)
-        if (node) this.bodies.get(name)!.add(...node.children)
-      }
-    }
-    for (const s of data.shapes) {
-      const o = this.solid(
-        geometry(s),
-        new THREE.Color().setRGB(s.color[0], s.color[1], s.color[2], THREE.SRGBColorSpace),
-      )
-      o.position.fromArray(s.pos)
-      o.quaternion.set(s.quat[1], s.quat[2], s.quat[3], s.quat[0])
-      this.bodies.get(s.body)?.add(o)
+    const file = await new GLTFLoader().loadAsync(visual)
+    file.scene.traverse((o) => {
+      o.castShadow = (o as THREE.Mesh).isMesh
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined
+      if (m && 'color' in m && (m.name === 'edge' || m.name === 'motor_edge'))
+        (m.color as THREE.Color).set(m.name === 'edge' ? this.colors.robotEdge : this.colors.motor)
+    })
+    for (const name of data.bodies) {
+      const node = file.scene.getObjectByName(name)
+      if (node) this.bodies.get(name)!.add(...node.children)
     }
     this.pose(data.pose)
     const box = new THREE.Box3()
@@ -312,7 +266,7 @@ class View {
   }
 }
 
-export default function RobotView({ base, visual, world }: { base: string; visual?: string; world?: World }) {
+export default function RobotView({ visual, world }: { visual: string; world: World }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<View>(null)
   const time = useRef<HTMLOutputElement>(null)
@@ -322,12 +276,7 @@ export default function RobotView({ base, visual, world }: { base: string; visua
     if (!scene) return
     let v: View
     try {
-      v = new View(
-        canvas.current!,
-        world ?? { id: 'open-floor', name: '', start: [0, 0, 0], boxes: [], line: [] },
-        dark,
-        !visual,
-      )
+      v = new View(canvas.current!, world, dark)
     } catch {
       return note('This computer cannot draw in 3D. The simulator still works, without the picture.', {
         bad: true,
@@ -336,14 +285,13 @@ export default function RobotView({ base, visual, world }: { base: string; visua
     view.current = v
     if (time.current) time.current.textContent = '0.0 s'
     const from = [scene.pose[7], scene.pose[8]]
-    const hear = (f: { time: number; pose?: Float32Array }) => {
-      if (!f.pose) return
+    const hear = (f: Frame) => {
       v.pose(f.pose)
       if (time.current)
         time.current.textContent = `${f.time.toFixed(1)} s   ${(Math.hypot(f.pose[7] - from[0], f.pose[8] - from[1]) * 100).toFixed(0)} cm from the start`
     }
     let gone = false
-    v.load(scene, visual && base + visual).then(
+    v.load(scene, visual).then(
       () => !gone && onFrame.add(hear),
       () => note('The 3D model of this robot could not be loaded.', { bad: true }),
     )

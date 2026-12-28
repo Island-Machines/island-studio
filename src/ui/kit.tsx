@@ -173,9 +173,7 @@ export function Dialog({
 
 export interface MenuItem {
   text: string
-  icon?: Icon
-  /** A drawing instead of an icon */
-  picture?: ReactNode
+  icon: Icon
   hint?: string
   on?: boolean
   bad?: boolean
@@ -190,7 +188,8 @@ export function Menu({
   align = 'left',
 }: {
   button: ReactNode
-  items: (MenuItem | string | undefined | false)[]
+  /** A plain text stands above the items that follow */
+  items: (MenuItem | string)[]
   label: string
   className?: string
   align?: 'left' | 'right'
@@ -234,7 +233,7 @@ export function Menu({
         }
       >
         {items.map((item, i) =>
-          !item ? null : typeof item === 'string' ? (
+          typeof item === 'string' ? (
             <p key={i}>{item}</p>
           ) : (
             <button
@@ -249,8 +248,7 @@ export function Menu({
                 item.run()
               }}
             >
-              {item.picture ??
-                (item.icon ? <item.icon size={17} stroke={1.7} aria-hidden /> : <i className="dot" />)}
+              <item.icon size={17} stroke={1.7} aria-hidden />
               <span>
                 {item.text}
                 {item.hint && <small>{item.hint}</small>}

@@ -1,45 +1,21 @@
-// A robot in a small world, moved by the MuJoCo physics engine.
+// Luma-1 in a small world, moved by the MuJoCo physics engine.
 import type { MainModule, MjData, MjModel } from '@mujoco/mujoco'
-import type { Board, Kind, World as WorldDef } from '../shared/format.ts'
-import type { World } from './bench.ts'
+import type { World } from '../shared/format.ts'
 import { Controller, JOINTS, Network, tensors } from './luma.ts'
 
 const RAD = Math.PI / 180
 const [BODY, JOINT, GEOM, SITE, ACTUATOR] = [1, 3, 5, 6, 19]
 
-/** One thing to draw: a simple shape or a mesh, fixed to a body. */
-export interface Shape {
-  body: string
-  type: 'plane' | 'sphere' | 'capsule' | 'ellipsoid' | 'cylinder' | 'box' | 'mesh'
-  size: number[]
-  pos: number[]
-  quat: number[]
-  color: number[]
-  vertices?: Float32Array
-  faces?: Uint32Array
-}
-const shapes = {
-  0: 'plane',
-  2: 'sphere',
-  3: 'capsule',
-  4: 'ellipsoid',
-  5: 'cylinder',
-  6: 'box',
-  7: 'mesh',
-} as const
-
 /** How far Luma-1 still goes after it was told to stop, in metres. Measured here, with 0.2 to 1.5 m at three speeds. */
 const COAST = 0.12
-/** Distance rays pass through shapes with no colour at all, so the boxes of a world keep a trace of it. The window draws them itself. */
-const UNSEEN = 0.01
 /** Puts the floor and the boxes of a world into the robot's model. */
-export function scene(robot: string, world: WorldDef) {
-  const box = (b: WorldDef['boxes'][number], i: number) => {
+function scene(robot: string, world: World) {
+  const box = (b: World['boxes'][number], i: number) => {
     const half = b.size.map((s) => s / 2).join(' ')
-    const place = `pos="${b.at[0]} ${b.at[1]} ${b.size[2] / 2}" euler="0 0 ${b.turn * (/angle="radian"/.test(robot) ? RAD : 1)}"`
+    const place = `pos="${b.at[0]} ${b.at[1]} ${b.size[2] / 2}" euler="0 0 ${b.turn * RAD}"`
     // 60 kg for each cubic metre: a light box of cardboard or foam
     const geom = (extra: string) =>
-      `<geom type="box" size="${half}" group="0" contype="1" conaffinity="1" rgba="0 0 0 ${UNSEEN}" ${extra}/>`
+      `<geom type="box" size="${half}" group="0" contype="1" conaffinity="1" ${extra}/>`
     return b.loose
       ? `<body name="box_${i}" ${place}><freejoint/><inertial pos="0 0 0" mass="${(60 * b.size[0] * b.size[1] * b.size[2]).toFixed(4)}" diaginertia="${inertia(b.size)}"/>${geom('')}</body>`
       : geom(place)
@@ -56,65 +32,44 @@ const inertia = ([x, y, z]: number[]) => {
     .join(' ')
 }
 
-export class Robot implements World {
+export class Robot {
   /** Metres from the start and degrees turned, the most so far */
   distance = 0
   turned = 0
   readonly bodies: string[]
-  readonly luma?: Luma
-  private mj: MainModule
-  readonly model: MjModel
+  readonly luma: Luma
   readonly data: MjData
-  private world: WorldDef
+  private mj: MainModule
+  private model: MjModel
   private start: number[]
   private yaw: number
   private total = 0
-  private actuators = new Map<string, number>()
-  private sites = new Map<string, number>()
-  private hit
 
-  constructor(mj: MainModule, xml: string, board: Board, world: WorldDef, network?: ArrayBuffer) {
+  constructor(mj: MainModule, xml: string, world: World, network: ArrayBuffer) {
     this.mj = mj
-    this.world = world
-    try {
-      this.model = mj.MjModel.from_xml_string(scene(xml, world))
-    } catch (e) {
-      throw new Error(`The robot model has a mistake. ${e instanceof Error ? e.message : String(e)}`)
-    }
+    this.model = mj.MjModel.from_xml_string(scene(xml, world))
     const { model } = this
     this.data = new mj.MjData(model)
-    this.hit = new mj.IntBuffer(1)
     this.bodies = Array.from({ length: model.nbody }, (_, i) => mj.mj_id2name(model, BODY, i))
-    for (const part of board.parts) {
-      const a = mj.mj_name2id(model, ACTUATOR, part.id)
-      const s = mj.mj_name2id(model, SITE, part.id)
-      if (a >= 0) this.actuators.set(part.id, a)
-      if (s >= 0) this.sites.set(part.id, s)
-    }
+    this.luma = new Luma(mj, model, this.data, network)
+    // Turn the whole robot about the vertical, then put it on its place. It looks along -y in its own model.
     const q = this.data.qpos as Float64Array
     const [x, y, turn] = world.start
-    if (model.nq >= 7) {
-      if (board.robot?.driver === 'luma') {
-        if (!network) throw new Error('The walking network of this robot is missing.')
-        this.luma = new Luma(mj, model, this.data, network)
-      }
-      // Turn the whole robot about the vertical, then put it on its place. Luma-1 looks along -y in its own model.
-      const h = ((turn + (this.luma ? 90 : 0)) * RAD) / 2
-      const [w, a, b, c] = q.slice(3, 7)
-      q.set(
-        [
-          Math.cos(h) * w - Math.sin(h) * c,
-          Math.cos(h) * a - Math.sin(h) * b,
-          Math.cos(h) * b + Math.sin(h) * a,
-          Math.cos(h) * c + Math.sin(h) * w,
-        ],
-        3,
-      )
-      q[0] += x
-      q[1] += y
-    }
+    const h = ((turn + 90) * RAD) / 2
+    const [w, a, b, c] = q.slice(3, 7)
+    q.set(
+      [
+        Math.cos(h) * w - Math.sin(h) * c,
+        Math.cos(h) * a - Math.sin(h) * b,
+        Math.cos(h) * b + Math.sin(h) * a,
+        Math.cos(h) * c + Math.sin(h) * w,
+      ],
+      3,
+    )
+    q[0] += x
+    q[1] += y
     mj.mj_forward(model, this.data)
-    this.luma?.tick()
+    this.luma.tick()
     this.start = [q[0], q[1]]
     this.yaw = this.heading()
   }
@@ -128,9 +83,9 @@ export class Robot implements World {
     const h = model.opt.timestep
     while (data.time + h / 2 < until) {
       mj.mj_step(model, data)
-      this.luma?.tick()
+      this.luma.tick()
     }
-    if (model.nq < 7 || this.luma?.control.why) return // sliding on the floor is not walking
+    if (this.luma.control.why) return // sliding on the floor is not walking
     const q = data.qpos as Float64Array
     this.distance = Math.max(this.distance, Math.hypot(q[0] - this.start[0], q[1] - this.start[1]))
     const yaw = this.heading()
@@ -138,50 +93,9 @@ export class Robot implements World {
     this.yaw = yaw
     this.turned = Math.max(this.turned, Math.abs(this.total))
   }
-  drive(id: string, kind: Kind, value: number) {
-    const a = this.actuators.get(id)
-    if (a === undefined) return
-    const [low, high] = (this.model.actuator_ctrlrange as Float64Array).subarray(2 * a, 2 * a + 2)
-    const ctrl = this.data.ctrl as Float64Array
-    if (kind === 'servo') ctrl[a] = (value - 90) * RAD
-    else ctrl[a] = (value / 100) * (value < 0 ? -(low || -1) : high || 1)
-  }
-  sense(id: string, kind: Kind): number | undefined {
-    const s = this.sites.get(id)
-    if (s === undefined) return undefined
-    const at = Array.from((this.data.site_xpos as Float64Array).subarray(3 * s, 3 * s + 3))
-    if (kind === 'distance') return this.look(s, at)
-    if (kind === 'digital' || kind === 'analog')
-      return this.line(at[0], at[1]) ? (kind === 'analog' ? 100 : 1) : 0
-    return undefined
-  }
-  /** Sound spreads: a sensor hears the nearest thing within about 12 degrees of where it points. */
-  private look(site: number, from: number[]) {
-    const m = (this.data.site_xmat as Float64Array).subarray(9 * site, 9 * site + 9)
-    const body = (this.model.site_bodyid as Int32Array)[site]
-    let near = 4
-    for (const a of [-12, -6, 0, 6, 12]) {
-      const [c, s] = [Math.cos(a * RAD), Math.sin(a * RAD)]
-      const d = [m[0] * c + m[1] * s, m[3] * c + m[4] * s, m[6] * c + m[7] * s]
-      const r = this.mj.mj_ray(this.model, this.data, from, d, [1, 1, 1, 1, 1, 1], true, body, this.hit, null)
-      if (r >= 0) near = Math.min(near, r)
-    }
-    return Math.max(2, Math.round(near * 1000) / 10)
-  }
-  private line(x: number, y: number) {
-    const p = this.world.line
-    for (let i = 1; i < p.length; i++) {
-      const [ax, ay, bx, by] = [...p[i - 1], ...p[i]]
-      const [dx, dy] = [bx - ax, by - ay]
-      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
-      if (Math.hypot(x - ax - t * dx, y - ay - t * dy) < 0.0125) return true
-    }
-    return false
-  }
-
   /** The angle of a joint in degrees */
   joint(name: string) {
-    return Number(this.luma?.command('angle', { joint: name }).value)
+    return Number(this.luma.command('angle', { joint: name }).value)
   }
 
   /** Place and turn of every body: x y z, w x y z */
@@ -192,40 +106,6 @@ export class Robot implements World {
     for (let i = 0; i < this.model.nbody; i++) {
       out.set(p.subarray(3 * i, 3 * i + 3), 7 * i)
       out.set(q.subarray(4 * i, 4 * i + 4), 7 * i + 3)
-    }
-    return out
-  }
-  /** What to draw, for robots without a 3D file of their own */
-  shapes(): Shape[] {
-    const m = this.model
-    const floor = this.mj.mj_name2id(m, GEOM, 'floor')
-    const cut = <T extends Float64Array | Float32Array | Int32Array>(a: unknown, i: number, n: number) =>
-      (a as T).slice(i * n, i * n + n)
-    const out: Shape[] = []
-    for (let g = 0; g < m.ngeom; g++) {
-      const material = (m.geom_matid as Int32Array)[g]
-      const color = Array.from(
-        material >= 0 ? cut<Float32Array>(m.mat_rgba, material, 4) : cut<Float32Array>(m.geom_rgba, g, 4),
-      )
-      const type = shapes[(m.geom_type as Int32Array)[g] as keyof typeof shapes]
-      if (g === floor || !type || color[3] < 2 * UNSEEN) continue
-      const shape: Shape = {
-        body: this.bodies[(m.geom_bodyid as Int32Array)[g]],
-        type,
-        size: Array.from(cut<Float64Array>(m.geom_size, g, 3)),
-        pos: Array.from(cut<Float64Array>(m.geom_pos, g, 3)),
-        quat: Array.from(cut<Float64Array>(m.geom_quat, g, 4)),
-        color,
-      }
-      if (type === 'mesh') {
-        const id = (m.geom_dataid as Int32Array)[g]
-        const [va, vn, fa, fn] = [m.mesh_vertadr, m.mesh_vertnum, m.mesh_faceadr, m.mesh_facenum].map(
-          (a) => (a as Int32Array)[id],
-        )
-        shape.vertices = (m.mesh_vert as Float32Array).slice(3 * va, 3 * (va + vn))
-        shape.faces = Uint32Array.from((m.mesh_face as Int32Array).slice(3 * fa, 3 * (fa + fn)))
-      }
-      out.push(shape)
     }
     return out
   }

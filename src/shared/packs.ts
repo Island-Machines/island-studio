@@ -15,6 +15,15 @@ export function readPack(folder: string): Pack {
   }
   return parse(Pack, json, 'pack.json')
 }
+/** Checks an add-on. It may bring anything but a robot, because every robot needs a controller inside Studio. */
+export function readAddon(json: unknown, file: string): Pack {
+  const pack = parse(Pack, json, file)
+  if (pack.robots.length)
+    throw new Error(
+      'Robots come with Island Studio. An add-on can bring blocks, worlds, examples and lessons.',
+    )
+  return pack
+}
 export const packFolders = (root: string) =>
   existsSync(root)
     ? readdirSync(root, { withFileTypes: true })

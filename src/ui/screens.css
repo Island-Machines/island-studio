@@ -477,7 +477,7 @@
   color: var(--dim);
 }
 
-/* ---- the board */
+/* ---- the robot */
 .stage {
   display: flex;
   flex-direction: column;
@@ -509,77 +509,10 @@
   min-height: 30px;
   margin-right: 4px;
 }
-.stage-hint {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.board {
-  overflow: visible;
-  display: block;
-  flex: none;
-  width: 100%;
-  padding: 12px 10px;
-}
-.stage > .board {
-  background: var(--stage);
-}
-.board * {
-  vector-effect: non-scaling-stroke;
-}
-.board-body {
-  fill: var(--panel);
-  stroke: var(--dim);
-}
-.board-shape {
-  fill: var(--raised);
-  stroke: var(--rule);
-}
-.board-shape text {
-  stroke: none;
-}
-.board-name {
-  fill: var(--text);
-  font-family: var(--label);
-  font-weight: 600;
-  dominant-baseline: central;
-  text-anchor: middle;
-}
-.pin text {
-  fill: var(--dim);
-  font-family: var(--label);
-  font-weight: 500;
-  dominant-baseline: central;
-}
-.pin-hole {
-  fill: var(--ground);
-  stroke: var(--dim);
-}
-.pin.power .pin-hole {
-  stroke: var(--rule);
-}
-.pin.power text {
-  opacity: 0.75;
-}
-.pin.used .pin-hole {
-  fill: var(--dim);
-  stroke: var(--text);
-}
-.pin.used text,
-.pin.marked text {
-  fill: var(--text);
-}
-.pin.marked .pin-hole {
-  fill: var(--text);
-  stroke: var(--signal);
-  stroke-width: 2.5;
-}
-.pin-on {
-  fill: var(--signal);
-}
 .robot {
   position: relative;
-  flex: none;
-  height: clamp(240px, 46%, 520px);
+  flex: 1;
+  min-height: 240px;
   background: var(--stage);
 }
 .robot canvas {
@@ -602,93 +535,20 @@
   right: 8px;
   bottom: 4px;
 }
-.parts-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 12px 8px 16px;
-  border-top: 1px solid var(--line);
-}
-.parts {
-  flex: none;
-}
-.part {
+/* in place of the simulator, while the program goes to the real one */
+.real {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 10px 12px 14px;
-  border-top: 1px solid var(--line);
-}
-.part:hover {
-  background: var(--panel);
-}
-.glyph {
-  width: 44px;
-  height: 44px;
-  fill: none;
-  stroke: var(--body);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
-}
-.glyph .lit {
-  fill: var(--signal);
-  stroke: none;
-}
-.glyph .signal {
-  stroke: var(--signal);
-}
-.glyph .faint {
-  stroke: var(--rule);
-}
-.glyph .spin {
-  animation: turn linear infinite;
-}
-.part-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  gap: 8px;
-  min-width: 0;
-}
-.part-head {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-}
-.part-head output {
-  margin-right: 6px;
-  color: var(--text);
-  font: 500 14px var(--label);
-  white-space: pre;
-}
-.part-head .icon-button {
-  width: 28px;
-  height: 28px;
-  color: var(--dim);
-}
-.part-name {
   flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  padding: 2px 5px;
-  margin-left: -6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text);
-  font-weight: 550;
-  text-overflow: ellipsis;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  min-height: 240px;
+  padding: 20px;
 }
-input.part-name:hover {
-  border-color: var(--rule);
+.real img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
-input.part-name:focus {
-  border-color: var(--signal);
-  background: var(--field);
-  outline: 0;
-}
-.part-pins,
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -705,120 +565,9 @@ input.part-name:focus {
   color: var(--dim);
   font-size: 12.5px;
 }
-.chip b,
-.chip select,
-.chip .input {
-  color: var(--text);
-  font: 600 13px var(--label);
-}
-.chip select {
-  padding: 0;
-  border: 0;
-  background: var(--ground);
-}
-.chip .input {
-  width: 48px;
-  min-height: 22px;
-  padding: 0 4px;
-  border: 0;
-}
-button.chip:hover,
-label.chip:hover {
+.chip:hover {
   border-color: var(--dim);
   color: var(--text);
-}
-.part-wiring {
-  font-size: 13px;
-}
-.lcd {
-  width: max-content;
-  margin: 0;
-  padding: 6px 9px;
-  border: 1px solid var(--rule);
-  background: var(--panel);
-  color: var(--text);
-  font: 500 14px/1.35 var(--code);
-  letter-spacing: 0.06em;
-}
-.press {
-  width: max-content;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--rule);
-  background: transparent;
-  color: var(--text);
-  touch-action: none;
-}
-.press:hover {
-  background: var(--hover);
-}
-.press:active {
-  border-color: var(--signal);
-  background: var(--signal);
-  color: var(--signal-ink);
-}
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-}
-.switch input {
-  position: absolute;
-  opacity: 0;
-}
-.switch i {
-  position: relative;
-  width: 34px;
-  height: 18px;
-  border: 1px solid var(--dim);
-  transition: background 0.16s var(--ease);
-}
-.switch i::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  background: var(--dim);
-  content: '';
-  transition: translate 0.16s var(--ease);
-}
-.switch :checked + i {
-  border-color: var(--signal);
-  background: var(--signal);
-}
-.switch :checked + i::after {
-  background: var(--signal-ink);
-  translate: 16px 0;
-}
-.switch :focus-visible + i {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
-}
-.slider {
-  width: calc(100% - 6px);
-  height: 20px;
-  margin: 0;
-  background: transparent;
-  appearance: none;
-  cursor: pointer;
-}
-.slider::-webkit-slider-runnable-track {
-  height: 3px;
-  background: linear-gradient(to right, var(--text) var(--at), var(--rule) var(--at));
-}
-.slider::-webkit-slider-thumb {
-  width: 10px;
-  height: 18px;
-  margin-top: -7.5px;
-  border: 0;
-  background: var(--text);
-  appearance: none;
-}
-.slider:hover::-webkit-slider-thumb,
-.slider:active::-webkit-slider-thumb {
-  background: var(--signal);
 }
 
 /* ---- lesson */
@@ -912,54 +661,36 @@ label.chip:hover {
 }
 .robots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 12px;
-}
-.boards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
   gap: 12px;
 }
 .machine {
   position: relative;
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 24px;
   border: 1px solid var(--line);
   background: var(--panel);
-  color: var(--text);
   text-align: left;
   transition: border-color 0.16s var(--ease);
 }
-.machine strong {
-  font: 600 15px/1.3 var(--label);
-}
-.machine small {
-  display: block;
-  margin-top: 4px;
-  color: var(--body);
-  font-size: 13px;
-}
-.machine .board {
-  padding: 0;
-}
-.robots .machine {
-  grid-template-columns: 190px 1fr;
-  align-items: center;
-  gap: 20px;
-}
-.robots .machine strong {
-  font-size: 19px;
-}
-.robots .machine img {
-  width: 190px;
-  height: 150px;
+.machine img {
+  width: 100%;
+  height: 290px;
   object-fit: contain;
 }
-.machine.other {
-  place-content: center;
-  justify-items: center;
-  color: var(--body);
+.machine strong {
+  color: var(--text);
+  font: 400 32px/1.2 var(--display);
+}
+.machine .stack > span {
+  max-width: 46ch;
+}
+.machine .button {
+  justify-self: start;
+  margin-top: 6px;
 }
 /* targeting brackets on the one you point at */
 .machine::before,
@@ -1026,17 +757,8 @@ label.chip:hover {
   background: none;
   text-align: left;
 }
-.pick {
-  max-height: 420px;
-  overflow: auto;
-}
-.pick .list-main {
-  grid-template-columns: 92px 1fr;
-  padding: 8px;
-}
 .learn .list-main {
-  grid-template-columns: 92px minmax(140px, 1fr) minmax(0, 2.4fr);
-  padding: 8px;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 2.4fr);
 }
 .list-main:hover {
   background: var(--hover);
@@ -1087,18 +809,6 @@ label.chip:hover {
   width: 34px;
   color: var(--dim);
   font: 600 20px var(--label);
-}
-.thumb {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 92px;
-  height: 56px;
-}
-.thumb > * {
-  width: 100%;
-  height: 56px;
-  object-fit: contain;
 }
 .lessons li[data-done] .number {
   color: var(--signal);
@@ -1161,10 +871,6 @@ label.chip:hover {
   align-content: start;
   gap: 12px;
   align-self: start;
-}
-.maker-side > .board {
-  border: 1px solid var(--line);
-  background: var(--stage);
 }
 .maker-side pre {
   max-height: 340px;
@@ -1230,35 +936,6 @@ summary {
 }
 details[open] summary {
   margin-bottom: 12px;
-}
-.found {
-  max-height: 210px;
-  border: 1px solid var(--line);
-  overflow: auto;
-}
-.found li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 8px;
-}
-.found li:not(:has(button)) {
-  padding: 10px;
-}
-.found li > button:first-child {
-  display: grid;
-  flex: 1;
-  padding: 7px 10px;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-.found li > button:first-child:hover,
-.found [data-on] {
-  background: var(--hover) !important;
-}
-.found small {
-  color: var(--dim);
 }
 .pack-text {
   height: min(56vh, 560px);

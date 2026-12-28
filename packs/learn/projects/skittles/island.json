@@ -1,9 +1,8 @@
 {
   "format": 1,
   "name": "Skittles",
-  "board": "luma-1/luma-1",
+  "robot": "luma-1/luma-1",
   "mode": "blocks",
-  "parts": [],
   "world": "luma-1/skittles",
   "packs": {}
 }

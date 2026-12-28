@@ -10,37 +10,24 @@ import {
 } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import type { Card } from '../../shared/api.ts'
-import BoardPicture from '../Board.tsx'
 import { Button, Dialog, Empty, Field, Menu, Segments, Text } from '../kit.tsx'
 import { startLesson } from '../lessons.ts'
-import { BoardMaker } from '../Makers.tsx'
 import { enter, openProject, start, trash } from '../projects.ts'
-import { attempt, call, get, note, useStore } from '../store.ts'
+import { attempt, call, filesOf, get, note, useStore } from '../store.ts'
 
-/** The picture of a board: its own, or a drawing of its pins */
-export function Picture({ board, fill }: { board: string; fill?: boolean }) {
-  const b = useStore((s) => s.all.boards[board])
-  const base = `/packs/${board.split('/')[0]}/`
-  return b.picture ? (
-    <img src={base + b.picture} alt="" draggable={false} />
-  ) : (
-    <BoardPicture board={b} small fill={fill} />
-  )
-}
-
-export function NewProject({ board, onClose }: { board: string; onClose: () => void }) {
-  const b = useStore((s) => s.all.boards[board])
-  const [name, setName] = useState(`My ${b.name}`)
+function NewProject({ robot, onClose }: { robot: string; onClose: () => void }) {
+  const r = useStore((s) => s.all.robots[robot])
+  const [name, setName] = useState('My project')
   const [mode, setMode] = useState<'blocks' | 'code'>('blocks')
   const [busy, setBusy] = useState(false)
   const make = async () => {
     if (!name.trim()) return note('Give your project a name first.')
     setBusy(true)
-    if (!(await start(name.trim(), board, mode))) setBusy(false)
+    if (!(await start(name.trim(), robot, mode))) setBusy(false)
   }
   return (
     <Dialog
-      title={`New project for ${b.name}`}
+      title={`New project for ${r.name}`}
       onClose={onClose}
       foot={
         <>
@@ -51,7 +38,6 @@ export function NewProject({ board, onClose }: { board: string; onClose: () => v
         </>
       }
     >
-      {b.about && <p>{b.about}</p>}
       <Field label="Name">
         <Text
           value={name}
@@ -70,13 +56,13 @@ export function NewProject({ board, onClose }: { board: string; onClose: () => v
           onChange={setMode}
           options={[
             { value: 'blocks', text: 'Blocks', icon: IconBlocks },
-            { value: 'code', text: b.language === 'python' ? 'Python' : 'Arduino C++', icon: IconCode },
+            { value: 'code', text: 'Python', icon: IconCode },
           ]}
         />
         <span className="field-hint">
           {mode === 'blocks'
-            ? 'Drag blocks together. You can see the code they write, and continue in code whenever you like.'
-            : 'A full editor for your own code. Every library works.'}
+            ? 'Drag blocks together. You can see the Python they write, and go on in Python whenever you like.'
+            : 'A full editor for your own code, with as many files as you like.'}
         </span>
       </div>
     </Dialog>
@@ -104,12 +90,12 @@ function Projects({ list, load }: { list: Card[]; load: () => void }) {
             <li key={c.path}>
               <button type="button" className="list-main" onClick={() => void openProject(c.path)}>
                 {c.mode === 'blocks' ? (
-                  <IconBlocks size={19} stroke={1.6} aria-label="Blocks" />
+                  <IconBlocks size={19} stroke={1.6} aria-hidden />
                 ) : (
-                  <IconCode size={19} stroke={1.6} aria-label="Code" />
+                  <IconCode size={19} stroke={1.6} aria-hidden />
                 )}
                 <strong>{c.name}</strong>
-                <span>{all.boards[c.board]?.name ?? c.board}</span>
+                <span>{c.mode === 'blocks' ? 'Blocks' : 'Python'}</span>
                 <time>{ago(c.changed)}</time>
               </button>
               <Menu
@@ -153,8 +139,8 @@ function Projects({ list, load }: { list: Card[]; load: () => void }) {
             )
           }
         >
-          Choose a board or a robot above. It needs no hardware: the simulator is always there. New to this?
-          The first lesson takes five minutes.
+          You need no robot for this: the simulator is always there. New to this? The first lesson takes five
+          minutes.
         </Empty>
       )}
       {!more && now.length > SHOWN && (
@@ -164,7 +150,7 @@ function Projects({ list, load }: { list: Card[]; load: () => void }) {
       )}
       {old > 0 && (
         <p className="dim">
-          {old === 1 ? 'One project was' : `${old} projects were`} made with the first Island Studio, which
+          {old === 1 ? 'One project was' : `${old} projects were`} made with an older Island Studio, which
           worked in another way. {old === 1 ? 'Its' : 'Their'} files are untouched in{' '}
           <code>{get().info!.folder}</code>.
         </p>
@@ -175,15 +161,11 @@ function Projects({ list, load }: { list: Card[]; load: () => void }) {
 
 export default function Home() {
   const { all } = useStore()
-  const [board, setBoard] = useState<string>()
-  const [finding, setFinding] = useState(false)
+  const [robot, setRobot] = useState<string>()
   const [list, setList] = useState<Card[]>()
   const load = () => void attempt(() => call('projects')).then((l) => setList(l ?? []))
   useEffect(load, [])
-  const boards = Object.entries(all.boards)
-  const robots = boards.filter(([, b]) => b.kind === 'robot')
-  const rest = boards.filter(([, b]) => b.kind !== 'robot')
-  // People who have projects want to go on with them. Everybody else starts with a board.
+  // People who have projects want to go on with them. Everybody else starts with a robot.
   const sections = (list: Card[]) => {
     const mine = (
       <section key="mine">
@@ -195,27 +177,18 @@ export default function Home() {
       <section key="new">
         <h2>Start something new</h2>
         <div className="robots">
-          {robots.map(([ref, b]) => (
-            <button key={ref} type="button" className="machine" onClick={() => setBoard(ref)}>
-              <Picture board={ref} />
-              <span>
-                <strong>{b.name}</strong>
-                <small>{b.about?.split('. ')[0]}.</small>
+          {Object.entries(all.robots).map(([ref, r]) => (
+            <button key={ref} type="button" className="machine" onClick={() => setRobot(ref)}>
+              <img src={filesOf(ref) + r.picture} alt="" draggable={false} />
+              <span className="stack">
+                <strong>{r.name}</strong>
+                <span>{r.about}</span>
+                <span className="button signal">
+                  <IconPlus size={17} stroke={1.7} aria-hidden /> New project
+                </span>
               </span>
             </button>
           ))}
-        </div>
-        <div className="boards">
-          {rest.map(([ref, b]) => (
-            <button key={ref} type="button" className="machine" onClick={() => setBoard(ref)} title={b.about}>
-              <Picture board={ref} />
-              <strong>{b.name}</strong>
-            </button>
-          ))}
-          <button type="button" className="machine other" onClick={() => setFinding(true)}>
-            <IconPlus size={26} stroke={1.4} aria-hidden />
-            <strong>Another board</strong>
-          </button>
         </div>
       </section>
     )
@@ -227,8 +200,8 @@ export default function Home() {
         <div>
           <h1>Island Studio</h1>
           <p>
-            Program any board or robot with blocks or code. Try it in the simulator, then run it on the real
-            one.
+            Program your robot with blocks or Python. Try everything in the simulator, then run it on the real
+            robot.
           </p>
         </div>
         <Button icon={IconFolderOpen} onClick={() => void enter(() => call('chooseProject'))}>
@@ -236,16 +209,7 @@ export default function Home() {
         </Button>
       </header>
       {list && sections(list)}
-      {board && <NewProject board={board} onClose={() => setBoard(undefined)} />}
-      {finding && (
-        <BoardMaker
-          onClose={() => setFinding(false)}
-          onDone={(ref) => {
-            setFinding(false)
-            setBoard(ref)
-          }}
-        />
-      )}
+      {robot && <NewProject robot={robot} onClose={() => setRobot(undefined)} />}
     </div>
   )
 }

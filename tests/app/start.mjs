@@ -73,7 +73,7 @@ export async function studio(work, width = 1440, height = 900) {
 export async function project(page, project, files) {
   await page.evaluate(
     ([p, f]) => window.island.call('createProject', p, f),
-    [{ packs: {}, parts: [], ...project }, files],
+    [{ packs: {}, robot: 'luma-1/luma-1', ...project }, files],
   )
   await page.click('.rail >> text=Learn')
   await page.click('.rail >> text=Home')

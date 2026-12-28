@@ -417,11 +417,6 @@ textarea.input {
   margin-top: 2px;
   color: var(--body);
 }
-.menu button .glyph {
-  width: 32px;
-  height: 32px;
-  margin: -5px 0 -5px -7px;
-}
 .menu button:hover,
 .menu button:focus-visible {
   background: var(--hover);
@@ -436,18 +431,6 @@ textarea.input {
 .menu button[data-bad] svg {
   color: var(--signal);
 }
-.dot {
-  width: 8px;
-  height: 8px;
-  margin: 6px;
-  border: 1px solid var(--dim);
-  border-radius: 50%;
-}
-[data-on] > .dot {
-  border-color: var(--signal);
-  background: var(--signal);
-}
-
 .dialog {
   width: min(520px, calc(100vw - 48px));
   max-height: calc(100vh - 64px);

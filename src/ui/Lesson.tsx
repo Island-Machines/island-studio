@@ -5,7 +5,7 @@ import type { Catalog, Colour, Goal, Lesson as Def } from '../shared/format.ts'
 import { paint } from './blocks.ts'
 import { Button } from './kit.tsx'
 import { startLesson } from './lessons.ts'
-import { change, set, usesOf, useStore } from './store.ts'
+import { change, set, useStore } from './store.ts'
 
 /** How well a quoted word fits the text of a block. Its gaps may be filled, and the end may be left out. */
 function fit(word: string, text: string) {
@@ -56,12 +56,7 @@ function meaning(word: string, all: Catalog): { colour: Colour; group?: boolean 
   return best.score ? best : undefined
 }
 
-function words(
-  g: Goal,
-  name: (id: string) => string,
-  unit: (id: string) => string,
-  block: (ref: string) => string,
-) {
+function words(g: Goal, block: (ref: string) => string) {
   if ('uses' in g && g.uses === 'core/my-block') return 'Your program uses a block of your own'
   if ('uses' in g) return `Your program has the block “${block(g.uses)}”`
   if ('says' in g) return `The console shows “${g.says}”`
@@ -69,14 +64,11 @@ function words(
     return g.robot === 'distance'
       ? `The robot gets ${Math.round(g.atLeast * 100)} cm away from its start`
       : `The robot turns by ${g.atLeast}°`
-  if ('joint' in g) return `The joint “${g.joint}” reaches ${g.reaches}°`
-  if ('changes' in g) return `${name(g.part)} changes ${g.changes} times`
-  return `${name(g.part)} reaches ${g.reaches}${unit(g.part)}`
+  return `The joint “${g.joint}” reaches ${g.reaches}°`
 }
 
 export default function Lesson({ lesson }: { lesson: Def }) {
   const { goals, all, open, info } = useStore()
-  const uses = usesOf()
   const ref = open!.project.lesson!
   const [hint, setHint] = useState(false)
   const done = lesson.goals.length > 0 && lesson.goals.every((_, i) => goals[i])
@@ -86,11 +78,6 @@ export default function Lesson({ lesson }: { lesson: Def }) {
   useEffect(() => {
     if (done && !known.includes(ref)) void change({ lessons: [...known, ref] })
   }, [done])
-  const name = (id: string) => uses.find((u) => u.id === id)?.name ?? id
-  const unit = (id: string) => {
-    const u = all.parts[uses.find((x) => x.id === id)?.part ?? '']?.unit ?? ''
-    return u && u !== '°' ? ` ${u}` : u
-  }
   const block = (ref: string) => {
     const b = all.blocks[ref]
     if (!b) return ref
@@ -125,7 +112,7 @@ export default function Lesson({ lesson }: { lesson: Def }) {
               <IconSquare size={17} stroke={1.5} aria-label="Not yet" />
             )}
             <span>
-              <Words text={words(g, name, unit, block)} />
+              <Words text={words(g, block)} />
             </span>
           </li>
         ))}

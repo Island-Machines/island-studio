@@ -1,7 +1,7 @@
-"""Runs a program on a Jetson, a Raspberry Pi or a robot.
+"""Runs a program on a real robot.
 
 Studio keeps this script company over the network. When Studio asks for a stop, or falls silent for five seconds,
-the program ends, a walking robot plants its feet, and every pin goes off."""
+the program ends, and a robot that walks plants its feet."""
 
 import contextlib
 import json
@@ -20,23 +20,22 @@ SILENCE = 5
 def main():
     os.chdir(HOME)
     sys.path.insert(0, HOME)
-    from island import _gpio
+    from island import _real
 
-    _gpio.lines = queue.Queue()
+    _real.lines = queue.Queue()
     heard = time.monotonic()
     mistake = None
     one_at_a_time = threading.Lock()
 
     def finish():
-        luma = sys.modules.get("island._luma")
+        from island import _luma
+
         with one_at_a_time:
-            for end in (luma and luma.last_halt, _gpio.cleanup):
-                try:
-                    if end:
-                        end()
-                except Exception as e:  # the next thing must still be switched off
-                    with contextlib.suppress(OSError):  # also when the connection is gone, and nobody hears this
-                        print(e, file=sys.stderr)
+            try:
+                _luma.last_halt()
+            except Exception as e:
+                with contextlib.suppress(OSError):  # the connection may be gone, and nobody hears this
+                    print(e, file=sys.stderr)
 
     def stop():
         if hasattr(signal, "pthread_kill"):
@@ -52,7 +51,7 @@ def main():
             if line == "\x01stop\n":
                 break
             if line != "\x01here\n":
-                _gpio.lines.put(line.rstrip("\n"))
+                _real.lines.put(line.rstrip("\n"))
         stop()
 
     def watch():
@@ -77,8 +76,7 @@ def main():
             if frame.filename == "main.py" or os.path.dirname(frame.filename) == HOME and not frame.filename.endswith("run.py"):
                 file, line = os.path.basename(frame.filename), frame.lineno
         words = list(traceback.TracebackException.from_exception(e).format_exception_only())[-1].strip()
-        plain = type(e).__name__ in ("RobotError", "PinError")
-        mistake = {"message": str(e) if plain else words, "file": file, "line": line}
+        mistake = {"message": str(e) if type(e).__name__ == "RobotError" else words, "file": file, "line": line}
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # a late Stop must not break off what follows
     finish()
     if mistake:

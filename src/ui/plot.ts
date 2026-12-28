@@ -1,4 +1,4 @@
-// Collects the values that a program prints for the plotter: "name:value", or plain numbers as in the Arduino IDE.
+// Collects the values that a program prints for the plotter: "name:value", or plain numbers.
 export interface Series {
   name: string
   times: number[]

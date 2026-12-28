@@ -5,9 +5,7 @@ import {
   IconChevronDown,
   IconCode,
   IconCopy,
-  IconCpu,
   IconDeviceDesktop,
-  IconDownload,
   IconFileExport,
   IconFilePlus,
   IconFolder,
@@ -15,105 +13,59 @@ import {
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconPlus,
-  IconReplace,
+  IconRobot,
   IconTrash,
-  IconUsb,
   IconX,
 } from '@tabler/icons-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import BlockEditor from '../BlockEditor.tsx'
-import { Button, Dialog, Field, IconButton, Menu, type MenuItem, Splitter, Text } from '../kit.tsx'
+import { Button, Dialog, Field, IconButton, Menu, Splitter, Text } from '../kit.tsx'
 import Lesson from '../Lesson.tsx'
 import Panel from '../Panel.tsx'
-import { changeBoard, enter, trash } from '../projects.ts'
-import { aim, coreOf, emergency, look, prepare, run, stop } from '../run.ts'
+import { enter, trash } from '../projects.ts'
+import { aim, emergency, run, stop } from '../run.ts'
 import Stage from '../Stage.tsx'
-import { Picture } from './home.tsx'
-import {
-  attempt,
-  boardOf,
-  call,
-  editFile,
-  get,
-  lessonOf,
-  mainFile,
-  note,
-  save,
-  set,
-  useStore,
-} from '../store.ts'
+import { attempt, call, editFile, get, lessonOf, mainFile, note, save, set, useStore } from '../store.ts'
 
 const CodeEditor = lazy(() => import('../CodeEditor.tsx'))
 
 function Target() {
-  const { target, ports, cores, info } = useStore()
-  const board = useStore(boardOf)
-  const computers = info!.settings.computers
-  const port = ports.find((p) => `port:${p.address}` === target)
-  const computer = computers.find((c) => `pc:${c.id}` === target)
-  const items: (MenuItem | string)[] = [
-    {
-      text: 'Simulator',
-      hint: 'On this computer. Nothing can break',
-      icon: IconDeviceDesktop,
-      on: target === 'sim',
-      run: () => aim('sim'),
-    },
-  ]
-  if (board?.arduino) {
-    items.push('On the USB cable')
-    for (const p of ports) {
-      const { name, other } = look(p, board.arduino.fqbn)
-      items.push({
-        text: name ?? 'Unknown board',
-        hint: other ? `${p.address}. This project is for the ${board.name}` : p.address,
-        icon: IconUsb,
-        on: target === `port:${p.address}`,
-        run: () => aim(`port:${p.address}`),
-      })
-    }
-    if (!cores?.includes(coreOf(board.arduino.fqbn)))
-      items.push({
-        text: `Get the tools for the ${board.name}`,
-        hint: 'Needed once, from the internet, to use a real board',
-        icon: IconDownload,
-        run: () => void prepare(),
-      })
-    else if (!ports.length)
-      items.push(`No board found. Plug it in, and it shows up here. ${board.arduino.plug ?? ''}`)
-  }
-  if (board?.language === 'python') {
-    items.push('In your network')
-    for (const c of computers)
-      items.push({
-        text: c.name,
-        hint: `${c.user} at ${c.host}`,
-        icon: IconCpu,
-        on: target === `pc:${c.id}`,
-        run: () => aim(`pc:${c.id}`),
-      })
-    items.push({
-      text: 'Add a computer',
-      hint: 'A Jetson, a Raspberry Pi or a robot',
-      icon: IconPlus,
-      run: () => set({ screen: 'settings' }),
-    })
-  }
-  const I = port ? IconUsb : computer ? IconCpu : IconDeviceDesktop
+  const { target, info } = useStore()
+  const { computers } = info!.settings
+  const robot = computers.find((c) => `pc:${c.id}` === target)
+  const I = robot ? IconRobot : IconDeviceDesktop
   return (
     <Menu
       label="Where the program runs"
       className="framed target"
       align="right"
-      items={items}
+      items={[
+        {
+          text: 'Simulator',
+          hint: 'On this computer. Nothing can break',
+          icon: IconDeviceDesktop,
+          on: target === 'sim',
+          run: () => aim('sim'),
+        },
+        'Your robots',
+        ...computers.map((c) => ({
+          text: c.name,
+          hint: `${c.user} at ${c.host}`,
+          icon: IconRobot,
+          on: target === `pc:${c.id}`,
+          run: () => aim(`pc:${c.id}`),
+        })),
+        {
+          text: 'Add your robot',
+          hint: 'In your network, or on a USB cable',
+          icon: IconPlus,
+          run: () => set({ screen: 'settings' }),
+        },
+      ]}
       button={
         <>
           <I size={17} stroke={1.7} aria-hidden />
-          <span>
-            {(port && look(port, board?.arduino?.fqbn).name) ??
-              computer?.name ??
-              (target === 'sim' ? 'Simulator' : target.slice(5))}
-          </span>
+          <span>{robot?.name ?? 'Simulator'}</span>
           <IconChevronDown size={15} aria-hidden />
         </>
       }
@@ -157,43 +109,12 @@ function Rename({ onClose }: { onClose: () => void }) {
   )
 }
 
-function Boards({ onClose }: { onClose: () => void }) {
-  const { all, open } = useStore()
-  const { board, mode } = open!.project
-  const language = all.boards[board]?.language
-  const list = Object.entries(all.boards).filter(
-    ([ref, b]) => ref !== board && (mode === 'blocks' || !language || b.language === language),
-  )
-  return (
-    <Dialog title="Change the board" onClose={onClose}>
-      <p>
-        {mode === 'blocks'
-          ? 'Your blocks stay. Parts move to pins that the new board can use.'
-          : 'Your code stays as it is, so check the pin numbers in it.'}
-      </p>
-      <ul className="list pick">
-        {list.map(([ref, b]) => (
-          <li key={ref}>
-            <button type="button" className="list-main" onClick={() => (changeBoard(ref), onClose())}>
-              <span className="thumb">
-                <Picture board={ref} fill />
-              </span>
-              <strong>{b.name}</strong>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Dialog>
-  )
-}
-
-/** Stop, and the emergency stop of the real Luma-1. The same buttons on every screen. */
+/** Stop, and the emergency stop of a real robot. The same buttons on every screen. */
 export function Stops() {
   const { phase, target } = useStore()
-  const luma = useStore((s) => boardOf(s)?.robot?.driver === 'luma')
   return (
     <>
-      {luma && target.startsWith('pc:') && (
+      {target !== 'sim' && (
         <Button
           icon={IconAlertOctagonFilled}
           className="emergency"
@@ -219,7 +140,6 @@ export function Stops() {
 function Toolbar() {
   const { open, phase, work, saved } = useStore()
   const [renaming, setRenaming] = useState(false)
-  const [changing, setChanging] = useState(false)
   const project = open!.project
   const blocks = project.mode === 'blocks'
   const busy = phase === 'starting' || phase === 'stopping'
@@ -246,11 +166,6 @@ function Toolbar() {
         }
         items={[
           { text: 'Rename', icon: IconPencil, run: () => setRenaming(true) },
-          !project.lesson && {
-            text: 'Change the board',
-            icon: IconReplace,
-            run: () => (['idle', 'over'].includes(phase) ? setChanging(true) : note('Press Stop first.')),
-          },
           {
             text: 'Make a copy',
             icon: IconCopy,
@@ -292,7 +207,6 @@ function Toolbar() {
         {phase === 'running' ? 'Running' : phase === 'starting' ? 'Starting' : 'Run'}
       </Button>
       {renaming && <Rename onClose={() => setRenaming(false)} />}
-      {changing && <Boards onClose={() => setChanging(false)} />}
     </header>
   )
 }
@@ -300,16 +214,15 @@ function Toolbar() {
 function Files() {
   const { open, file } = useStore()
   const main = mainFile()
-  const python = main.endsWith('.py')
   const names = Object.keys(open!.files).sort(
     (a, b) => Number(b === main) - Number(a === main) || a.localeCompare(b),
   )
   const [name, setName] = useState<string>()
   const add = () => {
-    const full = /\.\w+$/.test(name!.trim()) ? name!.trim() : `${name!.trim()}${python ? '.py' : '.h'}`
+    const full = /\.\w+$/.test(name!.trim()) ? name!.trim() : `${name!.trim()}.py`
     if (!/^[\w-]+\.\w+$/.test(full)) return note('Use letters, digits and _ for the name of a file.')
     if (names.includes(full)) return note('There is a file with this name already.')
-    editFile(full, python ? '' : full.endsWith('.h') ? '#pragma once\n\n' : '')
+    editFile(full, '')
     set({ file: full })
     setName(undefined)
   }
@@ -348,18 +261,11 @@ function Files() {
             </>
           }
         >
-          <Field
-            label="Name"
-            hint={
-              python
-                ? 'Write “import name” in main.py to use it.'
-                : 'Write #include "name.h" in main.ino to use it.'
-            }
-          >
+          <Field label="Name" hint="Write “import name” in main.py to use it.">
             <Text
               autoFocus
               value={name}
-              placeholder={python ? 'helpers.py' : 'helpers.h'}
+              placeholder="helpers.py"
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && name.trim() && add()}
             />
@@ -374,7 +280,6 @@ const kept = (key: string, start: number) => Number(localStorage.getItem(key)) |
 export default function Program() {
   const open = useStore((s) => s.open)
   const { file, panel, problems } = useStore()
-  const board = useStore(boardOf)
   const lesson = useStore(lessonOf)
   const [side, setSide] = useState(() => kept('side', innerWidth < 1440 ? 340 : 400))
   const [low, setLow] = useState(() => kept('low', 230))
@@ -420,9 +325,16 @@ export default function Program() {
             <Panel />
           </div>
         </main>
-        <Splitter upright value={side} min={300} max={760} onChange={setSide} label="Width of the board" />
+        <Splitter
+          upright
+          value={side}
+          min={300}
+          max={760}
+          onChange={setSide}
+          label="Width of the robot view"
+        />
         <div style={{ width: side }} className="stage-place">
-          <Stage key={`${open.path}${board?.id}`} />
+          <Stage key={open.path} />
         </div>
       </div>
     </div>

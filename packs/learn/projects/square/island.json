@@ -1,8 +1,7 @@
 {
   "format": 1,
   "name": "Walk a square",
-  "board": "luma-1/luma-1",
+  "robot": "luma-1/luma-1",
   "mode": "blocks",
-  "parts": [],
   "packs": {}
 }

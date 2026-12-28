@@ -1,9 +1,21 @@
-import { IconCpu, IconDownload, IconExternalLink, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconExternalLink, IconPlus, IconRobot, IconTrash } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import type { Computer } from '../../shared/api.ts'
 import { Button, Dialog, Empty, Field, IconButton, Segments, Select, Text } from '../kit.tsx'
 import { held, password } from '../run.ts'
 import { attempt, call, change, note, set, useStore } from '../store.ts'
+
+/** Opens a guide in the browser. */
+const Guide = ({ file, children }: { file: string; children: string }) => (
+  <Button
+    icon={IconExternalLink}
+    onClick={() =>
+      void call('link', `https://github.com/Island-Machines/island-studio/blob/main/docs/${file}`)
+    }
+  >
+    {children}
+  </Button>
+)
 
 function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: () => void }) {
   const [can, setCan] = useState<boolean>()
@@ -28,7 +40,7 @@ function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: (
   }
   return (
     <Dialog
-      title={computer ? computer.name : 'Add a computer'}
+      title={computer ? computer.name : 'Add your robot'}
       onClose={onClose}
       foot={
         <>
@@ -40,19 +52,21 @@ function ComputerDialog({ computer, onClose }: { computer?: Computer; onClose: (
       }
     >
       <p>
-        A Jetson, a Raspberry Pi or a robot that runs Linux, with SSH switched on and Python 3.9 or newer.
+        Studio reaches the computer inside the robot over your network or a USB cable. The robot has to be
+        ready for that.
       </p>
+      <Guide file="real-robot.md">How to get it ready</Guide>
       <Field label="Name">
         <Text
           autoFocus
           value={c.name}
-          placeholder="Jetson on my desk"
+          placeholder="Luma-1"
           maxLength={60}
           onChange={(e) => setC({ ...c, name: e.target.value })}
         />
       </Field>
       <div className="row even">
-        <Field label="Address" hint="A Jetson on a USB cable is always at 192.168.55.1.">
+        <Field label="Address" hint="On a USB cable it is always 192.168.55.1.">
           <Text value={c.host} onChange={(e) => setC({ ...c, host: e.target.value })} />
         </Field>
         <Field label="Port">
@@ -109,14 +123,14 @@ function Computers() {
   }
   return (
     <section>
-      <h2>Computers and robots</h2>
-      <p>Programs in Python run on these over your network or a USB cable.</p>
+      <h2>Your robots</h2>
+      <p>Programs run on these over your network or a USB cable.</p>
       {list.length > 0 ? (
         <ul className="list">
           {list.map((c) => (
             <li key={c.id}>
               <button type="button" className="list-main" onClick={() => edit(c)}>
-                <IconCpu size={19} stroke={1.6} aria-hidden />
+                <IconRobot size={19} stroke={1.6} aria-hidden />
                 <strong>{c.name}</strong>
                 <span>
                   {c.user} at {c.host}
@@ -131,12 +145,11 @@ function Computers() {
         </ul>
       ) : (
         <Empty title="None yet">
-          Everything for a Jetson, a Raspberry Pi and Luma-1 works in the simulator too. Add the real one when
-          you have it.
+          Everything works in the simulator too. Add your real robot when you have it.
         </Empty>
       )}
       <Button icon={IconPlus} onClick={() => setOpen('new')}>
-        Add a computer
+        Add your robot
       </Button>
       {open && (
         <ComputerDialog computer={open === 'new' ? undefined : open} onClose={() => setOpen(undefined)} />
@@ -148,16 +161,6 @@ function Computers() {
 export default function Settings() {
   const { info } = useStore()
   const { settings: s } = info!
-  const [tools, setTools] = useState<{ path: string; version: string } | null>()
-  const [busy, setBusy] = useState(false)
-  const [urls, setUrls] = useState(s.boardUrls.join('\n'))
-  useEffect(() => void call('arduino').then((t) => setTools(t ?? null)), [])
-  const install = async () => {
-    setBusy(true)
-    const t = await attempt(() => call('installArduino'))
-    if (t) setTools(t)
-    setBusy(false)
-  }
   return (
     <div className="page settings">
       <header>
@@ -189,62 +192,13 @@ export default function Settings() {
       </section>
       <Computers />
       <section>
-        <h2>Arduino tools</h2>
-        {tools ? (
-          <p>
-            arduino-cli {tools.version} is ready. <code>{tools.path}</code>
-          </p>
-        ) : tools === null ? (
-          <>
-            <p>
-              Studio needs the official arduino-cli to compile C++ and to upload to a board. Blocks run in the
-              simulator without it. The download comes from Arduino, about 15 MB, and Studio checks its
-              fingerprint.
-            </p>
-            <Button icon={IconDownload} busy={busy} onClick={() => void install()}>
-              Get the Arduino tools
-            </Button>
-          </>
-        ) : (
-          <p className="dim">Looking for the Arduino tools</p>
-        )}
-        <Field
-          label="Addresses for boards of other makers"
-          hint="One in each line. The maker of a board tells you its “Boards Manager URL”."
-        >
-          <textarea
-            className="input"
-            rows={3}
-            spellCheck={false}
-            value={urls}
-            onChange={(e) => setUrls(e.target.value)}
-            onBlur={() =>
-              urls !== s.boardUrls.join('\n') &&
-              void change({
-                boardUrls: urls
-                  .split('\n')
-                  .map((u) => u.trim())
-                  .filter(Boolean),
-              })
-            }
-          />
-        </Field>
-      </section>
-      <section>
         <h2>About</h2>
         <p>
           Island Studio {info!.version}, made by Island Machines. Free and open source under the MIT license.
           Your projects are in <code>{info!.folder}</code>.
         </p>
         <div className="row">
-          <Button
-            icon={IconExternalLink}
-            onClick={() =>
-              void call('link', 'https://github.com/Island-Machines/island-studio/blob/main/docs/tutorial.md')
-            }
-          >
-            Tutorial
-          </Button>
+          <Guide file="tutorial.md">Tutorial</Guide>
           <Button
             icon={IconExternalLink}
             onClick={() => void call('link', 'https://github.com/Island-Machines/island-studio')}

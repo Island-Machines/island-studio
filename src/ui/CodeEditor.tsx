@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import type { Problem } from '../shared/generate.ts'
 import { useStore } from './store.ts'
 import { useDark } from './theme.ts'
-import { arduino, arduinoKinds, kindOf, offers, python, type Word } from './words.ts'
+import { offers, python, type Word } from './words.ts'
 
 globalThis.MonacoEnvironment = {
   getWorker: (_, label) => (label === 'json' ? new JsonWorker() : new EditorWorker()),
@@ -114,64 +114,45 @@ for (const dark of [true, false])
         },
   })
 const languages: Record<string, string> = {
-  ino: 'cpp',
-  h: 'cpp',
-  hpp: 'cpp',
-  c: 'cpp',
-  cpp: 'cpp',
-  cc: 'cpp',
   py: 'python',
   json: 'json',
   md: 'markdown',
 }
 const languageOf = (file: string) => languages[file.split('.').pop() ?? ''] ?? 'plaintext'
-interface Offer {
-  words: Word[]
-  kinds: Record<string, Word[]>
-}
 /** What the island library offers. Its two files are the ones the simulator runs. */
-let island: Promise<Offer> | undefined
+let island: Promise<{ words: Word[]; robot: Word[] }> | undefined
 const library = () =>
   (island ??= Promise.all(
     ['__init__', 'robots'].map((n) => fetch(`/python/island/${n}.py`).then((r) => r.text())),
-  ).then(([all, robots]) => {
-    const { words, kinds } = offers(all)
+  ).then(([all, robots]) => ({
+    words: [...offers(all), ...python, ['robot', 'robot', 'The robot of this project, such as Luma-1']],
+    robot: offers(robots, 'Luma'),
+  })))
+monaco.languages.registerCompletionItemProvider('python', {
+  triggerCharacters: ['.'],
+  async provideCompletionItems(model, at) {
+    const word = model.getWordUntilPosition(at)
+    const before = /([\w.]*)$/.exec(model.getLineContent(at.lineNumber).slice(0, word.startColumn - 1))![1]
+    const { words, robot } = await library()
+    const own = before === 'robot.'
     return {
-      words: [...words, ...python, ['robot', 'robot', 'The robot of this project, such as Luma-1'] as Word],
-      kinds: { ...kinds, robot: offers(robots).kinds.Luma },
+      suggestions: (own ? robot : words).map(([label, insertText, documentation]) => ({
+        label,
+        insertText,
+        documentation,
+        detail: documentation,
+        range: {
+          startLineNumber: at.lineNumber,
+          endLineNumber: at.lineNumber,
+          startColumn: word.startColumn - (own ? 0 : before.length),
+          endColumn: word.endColumn,
+        },
+        kind: monaco.languages.CompletionItemKind[own ? 'Method' : 'Function'],
+        insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+      })),
     }
-  }))
-const sources: [string, () => Promise<Offer>][] = [
-  ['cpp', async () => ({ words: arduino, kinds: arduinoKinds })],
-  ['python', library],
-]
-for (const [language, source] of sources)
-  monaco.languages.registerCompletionItemProvider(language, {
-    triggerCharacters: ['.'],
-    async provideCompletionItems(model, at) {
-      const word = model.getWordUntilPosition(at)
-      const before = /([\w.]*)$/.exec(model.getLineContent(at.lineNumber).slice(0, word.startColumn - 1))![1]
-      const { words, kinds } = await source()
-      const owner = /^(\w+)\.$/.exec(before)?.[1]
-      const own = owner && (kinds[owner] ?? kinds[kindOf(owner, model.getValue())])
-      return {
-        suggestions: (own || words).map(([label, insertText, documentation]) => ({
-          label,
-          insertText,
-          documentation,
-          detail: documentation,
-          range: {
-            startLineNumber: at.lineNumber,
-            endLineNumber: at.lineNumber,
-            startColumn: word.startColumn - (own ? 0 : before.length),
-            endColumn: word.endColumn,
-          },
-          kind: monaco.languages.CompletionItemKind[own ? 'Method' : 'Function'],
-          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-        })),
-      }
-    },
-  })
+  },
+})
 
 interface Props {
   /** Files with the same key keep their place and their undo steps */
@@ -273,7 +254,7 @@ export default function CodeEditor({ id, file, text, onChange, problems, marked,
         const line = Math.min(p.line!, model.getLineCount())
         const word = p.column ? model.getWordAtPosition({ lineNumber: line, column: p.column }) : null
         return {
-          severity: p.warning ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error,
+          severity: monaco.MarkerSeverity.Error,
           message: p.message,
           startLineNumber: line,
           endLineNumber: line,

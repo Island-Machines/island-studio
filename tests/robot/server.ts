@@ -1,4 +1,4 @@
-// A Jetson that is not there: an SSH server on this computer, with stand-ins for the pins and for Luma-1.
+// A robot that is not there: an SSH server on this computer, with a stand-in for the movement program of Luma-1.
 import { type ChildProcess, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
@@ -47,15 +47,15 @@ export async function until(true_: () => boolean, seconds = 30) {
     if (Date.now() > end) throw new Error(`This never came true: ${true_}`)
 }
 
-/** A computer in the network, or Luma-1 that has just stood up and whose owner allows movement. */
-export async function computer(robot = false) {
+/** The computer of Luma-1. With `awake` the robot has just stood up, and its owner allows movement. */
+export async function computer(awake: boolean) {
   const home = mkdtempSync(join(tmpdir(), 'island-'))
   const env = robotEnv(home)
   const server = robotServer(env)
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const read = (name: string) => (existsSync(join(home, name)) ? readFileSync(join(home, name), 'utf8') : '')
   let body: ChildProcess | undefined
-  if (robot) {
+  if (awake) {
     mkdirSync(join(home, '.island-studio'))
     writeFileSync(join(home, '.island-studio/allow-movement'), '')
     body = spawn('python3', ['-m', 'movement', 'service'], { env, cwd: standIns, stdio: 'inherit' })

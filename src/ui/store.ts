@@ -1,16 +1,8 @@
 // Everything the window knows, in one place. Screens read it, and the functions below change it.
 import { create } from 'zustand'
-import type { Info, Open, Port, Settings } from '../shared/api.ts'
-import { catalog, type Catalog, type PartUse, type Project } from '../shared/format.ts'
-import {
-  type Blocks,
-  freePins,
-  generate,
-  identifier,
-  type Problem,
-  type Program,
-} from '../shared/generate.ts'
-import { startValue } from '../sim/bench.ts'
+import type { Info, Open, Settings } from '../shared/api.ts'
+import { catalog, type Catalog, type Project } from '../shared/format.ts'
+import { type Blocks, generate, type Problem, type Program } from '../shared/generate.ts'
 import type { Frame, Scene } from '../sim/worker.ts'
 import { plot } from './plot.ts'
 
@@ -29,19 +21,14 @@ interface State {
   all: Catalog
   screen: Screen
   open?: Open
-  /** What to look for among the Arduino libraries when Add-ons opens */
-  library?: string
   /** The file in the code editor */
   file: string
   saved: boolean
-  /** The program that the blocks write, for this board */
+  /** The program that the blocks write */
   written?: Program
   problems: Problem[]
-  /** Where programs run: "sim", "port:" with an address, or "pc:" with a computer */
+  /** Where programs run: "sim", or "pc:" with a computer */
   target: string
-  ports: Port[]
-  /** The Arduino board packages on this computer. Undefined without the Arduino tools. */
-  cores?: string[]
   phase: Phase
   /** What Studio is doing right now, in a few words */
   work: string
@@ -51,19 +38,13 @@ interface State {
   /** Why the simulator cannot show this robot */
   broken?: string
   frame?: Frame
-  /** Sensor values that a person set, by part */
-  inputs: Record<string, number>
   goals: boolean[]
   slow: boolean
-  sound: boolean
-  /** The part under the pointer, so that its pins light up on the board */
-  part?: string
   /** The block whose lines light up in the code */
   block?: string
   notes: Note[]
-  /** Somebody has to answer: the password of a computer, or whether to download the Arduino tools */
+  /** Somebody has to type the password of a computer */
   password?: { name: string; answer: (word?: string) => void }
-  install?: (yes: boolean) => void
   /** A question from the block editor. Without `value` there is nothing to type. */
   prompt?: { title: string; value?: string; answer: (value?: string) => void }
 }
@@ -74,15 +55,12 @@ export const useStore = create<State>()(() => ({
   saved: true,
   problems: [],
   target: 'sim',
-  ports: [],
   phase: 'idle',
   work: '',
   console: '',
   panel: 'console',
-  inputs: {},
   goals: [],
   slow: false,
-  sound: true,
   notes: [],
 }))
 export const { getState: get, setState: set } = useStore
@@ -118,15 +96,13 @@ export async function change(settings: Partial<Settings>) {
 
 // ---- the open project
 export const BLOCKS = 'program.blocks.json'
-export const boardOf = (s: Pick<State, 'open' | 'all'> = get()) =>
-  s.open ? s.all.boards[s.open.project.board] : undefined
-/** All parts: those of the board first, then those a person added. The simulator counts them in this order. */
-export const usesOf = (s: Pick<State, 'open' | 'all'> = get()): PartUse[] => [
-  ...(boardOf(s)?.parts ?? []),
-  ...(s.open?.project.parts ?? []),
-]
+export const robotOf = (s: Pick<State, 'open' | 'all'> = get()) =>
+  s.open ? s.all.robots[s.open.project.robot] : undefined
+/** Where the files of a robot are */
+export const filesOf = (robot: string) => `/packs/${robot.split('/')[0]}/`
+
 export const mainFile = (s: Pick<State, 'open' | 'all'> = get()) =>
-  s.open?.project.mode === 'blocks' ? BLOCKS : boardOf(s)?.language === 'arduino' ? 'main.ino' : 'main.py'
+  s.open?.project.mode === 'blocks' ? BLOCKS : 'main.py'
 export const lessonOf = (s: Pick<State, 'open' | 'all'> = get()) =>
   s.open?.project.lesson ? s.all.lessons[s.open.project.lesson] : undefined
 export function blocksOf(o = get().open): Blocks {
@@ -154,10 +130,8 @@ export function show(open: Open) {
     frame: undefined,
     scene: undefined,
     broken: undefined,
-    inputs: {},
     goals: [],
     block: undefined,
-    part: undefined,
     panel: 'console',
   })
   write()
@@ -176,8 +150,7 @@ function touch(name?: string) {
 export function packsOf({ project, files }: Pick<Open, 'project' | 'files'>): Record<string, string> {
   const { packs } = get().all
   const types = [...(files[BLOCKS] ?? '').matchAll(/"type": "([a-z][a-z0-9-]*)\//g)].map((m) => m[1])
-  const names = [project.board, ...project.parts.map((p) => p.part)].map((r) => r.split('/')[0])
-  const own = [...new Set([...names, ...types])].filter((id) => !packs[id]?.builtin).sort()
+  const own = [...new Set([project.robot.split('/')[0], ...types])].filter((id) => !packs[id]?.builtin).sort()
   return Object.fromEntries(own.map((id) => [id, packs[id]?.version ?? project.packs[id] ?? '1.0.0']))
 }
 export async function save() {
@@ -233,41 +206,6 @@ export function write() {
   const written = generate(open.project, blocksOf(open), all)
   set(phase === 'idle' || phase === 'over' ? { written, problems: written.problems } : { written })
 }
-
-// ---- parts
-export function addPart(ref: string): PartUse | undefined {
-  const s = get()
-  const [part, board] = [s.all.parts[ref], boardOf(s)]
-  if (!part || !board || !s.open) return
-  const uses = usesOf(s)
-  const same = uses.filter((u) => u.part === ref).length
-  const name = same ? `${part.name} ${same + 1}` : part.name
-  const id = identifier(
-    name.toLowerCase(),
-    uses.map((u) => u.id),
-  )
-  const pins = freePins(board, part, s.open.project.parts)
-  const use = { id, part: ref, name, pins }
-  editProject({ parts: [...s.open.project.parts, use] })
-  const list = Object.values(pins)
-  const missing = Object.keys(part.pins).length - list.length
-  if (missing)
-    note(`${name}: ${board.name} has no free pin left that fits. Choose one yourself.`, { bad: true })
-  else if (list.length)
-    note(
-      `${name} is on ${list.length > 1 ? `pins ${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : `pin ${list[0]}`}. You can change that beside the board.`,
-    )
-  return use
-}
-export const editPart = (id: string, change: Partial<PartUse>) =>
-  editProject({ parts: get().open!.project.parts.map((p) => (p.id === id ? { ...p, ...change } : p)) })
-export function removePart(id: string) {
-  const parts = get().open!.project.parts
-  const gone = parts.find((p) => p.id === id)
-  editProject({ parts: parts.filter((p) => p.id !== id) })
-  if (gone) note(`${gone.name} is gone.`, { act: { label: 'Undo', run: () => editProject({ parts }) } })
-}
-export const inputOf = (use: PartUse, s = get()) => s.inputs[use.id] ?? startValue(s.all.parts[use.part])
 
 // ---- what a program says
 const MOST = 200_000 // letters that the console keeps

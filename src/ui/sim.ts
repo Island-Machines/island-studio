@@ -1,8 +1,8 @@
 // Runs the simulator. A running program cannot be interrupted, so Stop ends its worker and shows a fresh world.
 import type { World } from '../shared/format.ts'
-import { flagsOf, inputsOf, LAYOUT, memory, typeInto } from '../sim/python.ts'
+import { flagsOf, LAYOUT, memory, typeInto } from '../sim/python.ts'
 import type { Frame, News, Scene, Setup, Start } from '../sim/worker.ts'
-import { boardOf, get, inputOf, lessonOf, say, set, usesOf } from './store.ts'
+import { filesOf, get, lessonOf, robotOf, say, set } from './store.ts'
 
 interface Slot {
   key: string
@@ -18,21 +18,17 @@ let ended: (mistake?: Extract<News, { type: 'ended' }>['mistake']) => void = () 
 /** The 3D view and the block editor listen here, 60 times a second, without going through the screen's state. */
 export const onFrame = new Set<(f: Frame) => void>()
 
-const plain: World = { id: 'open-floor', name: 'Open floor', start: [0, 0, 0], boxes: [], line: [] }
+/** The world of a project whose own one is gone, together with its add-on */
+export const plain: World = { id: 'open-floor', name: 'Open floor', start: [0, 0, 0], boxes: [] }
 function setup(): Setup | undefined {
   const s = get()
-  const board = boardOf(s)
-  if (!s.open || !board) return undefined
-  const python = s.open.project.mode === 'blocks' || board.language === 'python'
+  const robot = robotOf(s)
+  if (!s.open || !robot) return undefined
   return {
     type: 'setup',
-    board,
-    base: `/packs/${s.open.project.board.split('/')[0]}/`,
+    base: filesOf(s.open.project.robot),
+    model: robot.model,
     world: s.all.worlds[s.open.project.world ?? 'core/open-floor'] ?? plain,
-    python,
-    kinds: Object.fromEntries(
-      board.parts.flatMap((p) => (s.all.parts[p.part] ? [[p.id, s.all.parts[p.part].kind]] : [])),
-    ),
   }
 }
 function make(order: Setup): Slot {
@@ -90,7 +86,7 @@ export function reset() {
   if (!order) return set({ scene: undefined })
   live = spare ?? make(order)
   spare = undefined
-  set({ scene: live.scene ?? (order.board.robot ? get().scene : undefined) })
+  set({ scene: live.scene ?? get().scene })
 }
 /** Gets the next run ready while the last world is still on the stage. */
 export function warm() {
@@ -100,7 +96,7 @@ export function warm() {
 
 /** `cancelled` tells whether somebody pressed Stop while the simulator was still getting ready. */
 export async function play(
-  program: Start['program'],
+  program: Pick<Start, 'files' | 'steps'>,
   blocks: string[],
   onEnd: typeof ended,
   cancelled: () => boolean,
@@ -109,9 +105,7 @@ export async function play(
   const slot = live
   if (!slot) return
   const s = get()
-  const uses = usesOf(s)
   const mine = (shared = memory() as SharedArrayBuffer)
-  uses.forEach((u, i) => (inputsOf(mine)[i] = Math.round((s.all.parts[u.part] ? inputOf(u, s) : 0) * 1000)))
   flagsOf(mine)[LAYOUT.slow] = s.slow ? 400 : 0
   await slot.ready
   if (slot !== live || cancelled()) return
@@ -120,21 +114,14 @@ export async function play(
   const order: Start = {
     type: 'start',
     memory: mine,
-    uses,
-    parts: s.all.parts,
     goals: lessonOf(s)?.goals ?? [],
     blocks,
-    program,
+    ...program,
   }
   slot.worker.postMessage(order)
 }
 export const typeToSim = (text: string) => shared && typeInto(shared, text)
 
-export function setInput(id: string, value: number) {
-  set((s) => ({ inputs: { ...s.inputs, [id]: value } }))
-  const i = usesOf().findIndex((u) => u.id === id)
-  if (shared && i >= 0) Atomics.store(inputsOf(shared), i, Math.round(value * 1000))
-}
 export function setSlow(slow: boolean) {
   set({ slow })
   if (shared) Atomics.store(flagsOf(shared), LAYOUT.slow, slow ? 400 : 0)
