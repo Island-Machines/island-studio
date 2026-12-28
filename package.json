@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Program your robot with blocks or Python, and try it in the simulator first.",
+  "description": "Program Luma-1 with blocks or Python, and try it in the simulator first.",
   "author": "Island Machines",
   "license": "MIT",
   "homepage": "https://github.com/Island-Machines/island-studio",

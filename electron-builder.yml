@@ -36,7 +36,7 @@ linux:
   category: Education
   icon: assets/icon.png
   syncDesktopName: true
-  synopsis: Program your robot with blocks or Python
+  synopsis: Program Luma-1 with blocks or Python
   target: [deb, AppImage]
 deb:
   packageName: island-studio

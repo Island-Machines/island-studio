@@ -200,7 +200,7 @@ export default function Home() {
         <div>
           <h1>Island Studio</h1>
           <p>
-            Program your robot with blocks or Python. Try everything in the simulator, then run it on the real
+            Program Luma-1 with blocks or Python. Try everything in the simulator, then run it on the real
             robot.
           </p>
         </div>
