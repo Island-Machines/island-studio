@@ -21,7 +21,7 @@
 | **Write Python**                                                              | **Make your own block**                                                      |
 | ![The editor suggests what the robot can do](docs/images/code.png)            | ![The block maker shows the new block and its code](docs/images/block.png)   |
 
-**New here? The [tutorial](docs/tutorial.md) takes you from the robot's first step to blocks and Python of your own.**
+**New here? [Install Studio](#install). Then the [tutorial](docs/tutorial.md) takes you from the robot's first step to blocks and Python of your own.**
 
 ## The robots
 
@@ -36,7 +36,25 @@ Island Studio is made for the robots of Island Machines. Luma-1 is the first one
 
 ## Install
 
-There is no ready-made download yet. Building it yourself takes a few minutes and needs only [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22.18 or newer:
+| Your computer                                           | Download                                                                                                                                             | Then                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Windows 10 or 11                                        | [Island-Studio-win-x64.exe](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-win-x64.exe)                     | Open the file. Studio installs itself and starts    |
+| Mac with an Apple chip (M1, M2 …) and macOS 13 or newer | [Island-Studio-mac-arm64.dmg](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-mac-arm64.dmg)                 | Open the file and drag Studio into **Applications** |
+| Ubuntu or Debian                                        | [Island-Studio-linux-amd64.deb](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-linux-amd64.deb)             | `sudo apt install ./Island-Studio-linux-amd64.deb`  |
+| Another Linux                                           | [Island-Studio-linux-x86_64.AppImage](https://github.com/Island-Machines/island-studio/releases/latest/download/Island-Studio-linux-x86_64.AppImage) | Make the file executable and open it                |
+
+Windows and macOS do not know Studio yet, so they warn you when you open it for the first time. Go on only if you got the file from this page:
+
+- **Windows:** press **More info**, then **Run anyway**.
+- **macOS:** press **Done**. Open **System Settings**, then **Privacy & Security**, scroll down and press **Open Anyway**.
+
+If these buttons are missing, the person who looks after the computer has to allow it.
+
+When there is a new version, download and install it the same way. Your projects stay.
+
+### Build it yourself
+
+This takes a few minutes. You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22.18 or newer:
 
 ```sh
 git clone https://github.com/Island-Machines/island-studio.git
@@ -45,14 +63,7 @@ npm ci
 npm run package
 ```
 
-The finished app is in the folder `dist`:
-
-| System         | How to install it                                      |
-| -------------- | ------------------------------------------------------ |
-| Ubuntu, Debian | `sudo apt install ./dist/Island-Studio-*.deb`          |
-| Other Linux    | Make the `.AppImage` file executable and open it       |
-| Windows        | Open the `.exe` file                                   |
-| macOS          | Open the `.dmg` file and drag Studio into Applications |
+The installer for your system is then in the folder `dist`.
 
 ## What has been tried
 
@@ -96,4 +107,4 @@ This is a new program. It shares no code with the earlier ones. Your old project
 
 ## License and thanks
 
-Island Studio is free under the [MIT license](LICENSE). It stands on the work of others: [Blockly](https://developers.google.com/blockly), [Monaco](https://microsoft.github.io/monaco-editor/), [Electron](https://www.electronjs.org), [MuJoCo](https://mujoco.org), [Pyodide](https://pyodide.org), [three.js](https://threejs.org) and [Tabler Icons](https://tabler.io/icons). Their licenses come with the app.
+Island Studio is free under the [MIT license](LICENSE). It stands on the work of others: [Blockly](https://developers.google.com/blockly), [Monaco](https://microsoft.github.io/monaco-editor/), [Electron](https://www.electronjs.org), [MuJoCo](https://mujoco.org), [Pyodide](https://pyodide.org), [three.js](https://threejs.org) and [Tabler Icons](https://tabler.io/icons). Their licenses come with the app, in its folder `licenses`.

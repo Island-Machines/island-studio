@@ -1,6 +1,6 @@
 # Tutorial
 
-This takes you from the first step of a walking robot to blocks and Python of your own. All you need is a computer: everything runs in the simulator, and the text tells you when the real robot comes in.
+This takes you from the first step of a walking robot to blocks and Python of your own. All you need is a computer: everything runs in the simulator, and the text tells you when the real robot comes in. If you do not have Studio yet, [install it](../README.md#install) first.
 
 1. [Open Studio](#1-open-studio)
 2. [Let Luma-1 walk](#2-let-luma-1-walk)

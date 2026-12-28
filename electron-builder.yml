@@ -2,7 +2,8 @@
 appId: com.islandmachines.studio
 productName: Island Studio
 copyright: Copyright © Island Machines
-artifactName: Island-Studio-${version}-${os}-${arch}.${ext}
+# No version in the name, so the links in the README always give the newest one.
+artifactName: Island-Studio-${os}-${arch}.${ext}
 directories:
   output: dist
   buildResources: assets
