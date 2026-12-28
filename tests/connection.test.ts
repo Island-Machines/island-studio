@@ -209,6 +209,23 @@ describe.skipIf(process.platform === 'win32')(
         await rests(luma)
       })
 
+      test('does not set off beside somebody who has just helped it up', async ({ luma }) => {
+        let helped = false
+        const r = await luma.run(
+          'robot.walk(0.1)\nsay("Ready")\nread_line()\nrobot.walk(0.1)',
+          async (c, text) => {
+            if (helped || !text.includes('Ready')) return
+            helped = true
+            process.kill(Number(luma.read('robot.pid'))) // stopped at the robot
+            await until(() => luma.read('diary.txt').includes('folds') && !luma.state().running)
+            await luma.stand()
+            c.type('\n')
+          },
+        )
+        expect(r.end).toMatchObject({ line: 5, message: expect.stringMatching('stood up again') })
+        expect(luma.read('diary.txt')).toBe('walks 0.2 0.5 0.0\nstands\nfolds\n')
+      })
+
       test('takes no walk from a program that is over', async ({ luma: { run, read } }) => {
         const r = await run('from island import _luma\n_luma.last_halt()\nrobot.go(0.2)')
         expect(r.end.message).toBe('The program has ended.')

@@ -55,17 +55,23 @@ export async function robot(awake: boolean) {
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   const read = (name: string) => (existsSync(join(home, name)) ? readFileSync(join(home, name), 'utf8') : '')
   let body: ChildProcess | undefined
+  /** Somebody lets it stand up, also once more after it has folded down. */
+  const stand = async () => {
+    body = spawn('python3', ['-m', 'movement', 'service'], { env, cwd: standIns, stdio: 'inherit' })
+    await until(() => !!read('state.json') && state().running)
+  }
+  const state = () => JSON.parse(read('state.json')) as { running: boolean; state: string; phase: string }
   if (awake) {
     mkdirSync(join(home, '.island-studio'))
     writeFileSync(join(home, '.island-studio/allow-movement'), '')
-    body = spawn('python3', ['-m', 'movement', 'service'], { env, cwd: standIns, stdio: 'inherit' })
-    await until(() => !!read('state.json'))
+    await stand()
   }
   return {
     home,
     read,
     port: (server.address() as AddressInfo).port,
-    state: () => JSON.parse(read('state.json')) as { running: boolean; state: string; phase: string },
+    state,
+    stand,
     close() {
       body?.kill('SIGKILL')
       server.close()

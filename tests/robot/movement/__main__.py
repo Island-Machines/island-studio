@@ -22,13 +22,16 @@ STATE, ORDER, DIARY, PID = (os.path.expanduser(f"~/{n}") for n in ("state.json",
 def service():
     state, phase, plan, change, event, stops, silent = "held", "pose", None, float("inf"), "holding", 0, 0
 
+    up = time.monotonic()
+
     def note(*words):
         with open(DIARY, "a") as f:
             print(*words, file=f)
 
     def tell(running=True):
         with open(STATE + ".tmp", "w") as f:
-            json.dump({"time": time.time(), "running": running, "state": state, "phase": phase, "last": [event]}, f)
+            news = {"time": time.time(), "t": time.monotonic() - up, "state": state, "phase": phase, "last": [event]}
+            json.dump(news | {"running": running}, f)
         os.replace(STATE + ".tmp", STATE)
 
     def stop(*_):

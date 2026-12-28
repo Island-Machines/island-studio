@@ -47,6 +47,15 @@ def _state():
         return {}
 
 
+def _up():
+    """When the robot began to stand up. None while it is down."""
+    s = _state()
+    return s["time"] - s.get("t", 0) if s else None
+
+
+began = _up()
+
+
 def _well():
     """The state of a robot that has a walk to do. Says so if nothing will come of it."""
     global ordered
@@ -90,6 +99,9 @@ def _walk(*walk):
         raise RobotError("Movement is switched off on this robot. Its owner can allow it at the robot with: touch ~/.island-studio/allow-movement")
     if walk[1] > 30:
         raise RobotError("The real Luma-1 walks for 30 seconds at most. Ask for a shorter way.")
+    up = _up()
+    if up and (not began or abs(up - began) > 5):  # whoever helped it up may still stand beside it
+        raise RobotError("Luma-1 was stood up again while this program was running. Press Run to start the program again.")
     _stand()
     with one_at_a_time:
         if over:
