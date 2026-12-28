@@ -33,6 +33,9 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run package
+      # Studio starts here in any case, but a Mac opens a downloaded app only when this is right.
+      - if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict 'dist/mac-arm64/Island Studio.app'
       - name: Use the finished app like a beginner
         run: ${{ matrix.start }} npm run test:app
         env:

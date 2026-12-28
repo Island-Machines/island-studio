@@ -51,3 +51,8 @@ mac:
   icon: assets/icon.icns
   category: public.app-category.education
   target: dmg
+  # Studio signs itself. Without any signature a Mac calls a downloaded app damaged and never opens it.
+  # shortcut: people still have to allow it once, until Island Machines has a Developer ID from Apple
+  identity: '-'
+  extendInfo:
+    NSLocalNetworkUsageDescription: Studio sends your programs to your robot through the network.

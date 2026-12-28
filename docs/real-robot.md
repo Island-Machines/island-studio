@@ -74,18 +74,19 @@ What Studio does for safety:
 
 ## When it does not work
 
-| Studio says                                 | What helps                                                                                                       |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| "There is no answer from …"                 | Is the robot on, and in the same network? Try the USB-C cable                                                    |
-| "… does not allow remote control"           | Switch SSH on at the robot                                                                                       |
-| "This is not the robot you saved"           | Another computer has this address now, or the robot's system is new. If you are sure, remove it and add it again |
-| "Another program is still running …"        | Somebody else uses the robot, or your last program is still ending. Wait a few seconds, then press **Run** again |
-| "Movement is switched off on this robot"    | [Allow it at the robot](#get-the-robot-ready-once)                                                               |
-| "Luma-1 is not standing"                    | Let it stand first, step 3 of [Run a program](#run-a-program)                                                    |
-| "Luma-1 is folding down, or its motors …"   | It lost its balance, or somebody stopped it at the robot. Look at it, then let it stand again                    |
-| "Luma-1 was stood up again while …"         | Step back and press **Run** again                                                                                |
-| "Luma-1 does not stand well enough to walk" | Both feet have to stand flat on the floor. Look at them and try again                                            |
-| "Studio did not react for a few seconds"    | The window on your computer hung, so the program ended to be safe. Press **Run** again                           |
+| Studio says                                 | What helps                                                                                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "There is no answer from …"                 | Is the robot on, and in the same network? Try the USB-C cable                                                                                                           |
+| The same, on a Mac                          | macOS asks whether Studio may use your network. Press **Allow** and try again. Later you find this under **System Settings**, **Privacy & Security**, **Local Network** |
+| "… does not allow remote control"           | Switch SSH on at the robot                                                                                                                                              |
+| "This is not the robot you saved"           | Another computer has this address now, or the robot's system is new. If you are sure, remove it and add it again                                                        |
+| "Another program is still running …"        | Somebody else uses the robot, or your last program is still ending. Wait a few seconds, then press **Run** again                                                        |
+| "Movement is switched off on this robot"    | [Allow it at the robot](#get-the-robot-ready-once)                                                                                                                      |
+| "Luma-1 is not standing"                    | Let it stand first, step 3 of [Run a program](#run-a-program)                                                                                                           |
+| "Luma-1 is folding down, or its motors …"   | It lost its balance, or somebody stopped it at the robot. Look at it, then let it stand again                                                                           |
+| "Luma-1 was stood up again while …"         | Step back and press **Run** again                                                                                                                                       |
+| "Luma-1 does not stand well enough to walk" | Both feet have to stand flat on the floor. Look at them and try again                                                                                                   |
+| "Studio did not react for a few seconds"    | The window on your computer hung, so the program ended to be safe. Press **Run** again                                                                                  |
 
 ## Good to know
 
