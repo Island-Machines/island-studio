@@ -107,6 +107,20 @@ describe.skipIf(process.platform === 'win32')(
       })
     })
 
+    test('takes one program at a time', async ({ asleep: { run } }) => {
+      // Two people press Run at the same moment. With two programs, Luma-1 would go on with the other one after a Stop.
+      const two: Connection[] = []
+      const [a, b] = ['A', 'B'].map((name) =>
+        run(`say("${name}")\nread_line()`, undefined, (c) => two.push(c)),
+      )
+      const refused = await Promise.race([a, b])
+      expect(refused.end.message).toMatch('Another program is still running')
+      for (const c of two) c.type('\n')
+      const other = refused === (await a) ? { text: 'B\n', end: {} } : { text: 'A\n', end: {} }
+      expect([await a, await b]).toContainEqual(other)
+      expect((await run('say("now")')).text).toBe('now\n')
+    })
+
     test.for([
       ['waits', 'wait(60)', 1.5],
       ['is just ending', '', 1.5],

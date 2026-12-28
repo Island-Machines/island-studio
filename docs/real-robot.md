@@ -63,6 +63,7 @@ What Studio does for safety:
 
 - It sends only the named movements a person could type at the robot: walk, halt and stop. It never moves a single motor.
 - It refuses to walk when the robot does not stand, when movement is not allowed, or for more than 30 seconds at once.
+- It runs one program at a time, also when several computers know the same robot. So after a **Stop** the robot never goes on with the program of somebody else.
 - When a program ends in the middle of a walk, or the connection breaks, or Studio hangs, the robot plants its feet and stands. If it had not set off yet, it takes one small step on the spot instead of the walk.
 - When Luma-1 loses its balance during a walk, it folds down by itself and your program ends. In the simulator the program goes on, so that it can say what happened.
 - When somebody has stood it up again, a program that was still running does not walk it any more. It could set off beside that person. Press **Run** once everybody has stepped back.
@@ -78,6 +79,7 @@ What Studio does for safety:
 | "There is no answer from …"                 | Is the robot on, and in the same network? Try the USB-C cable                                                    |
 | "… does not allow remote control"           | Switch SSH on at the robot                                                                                       |
 | "This is not the robot you saved"           | Another computer has this address now, or the robot's system is new. If you are sure, remove it and add it again |
+| "Another program is still running …"        | Somebody else uses the robot, or your last program is still ending. Wait a few seconds, then press **Run** again |
 | "Movement is switched off on this robot"    | [Allow it at the robot](#get-the-robot-ready-once)                                                               |
 | "Luma-1 is not standing"                    | Let it stand first, step 3 of [Run a program](#run-a-program)                                                    |
 | "Luma-1 is folding down, or its motors …"   | It lost its balance, or somebody stopped it at the robot. Look at it, then let it stand again                    |

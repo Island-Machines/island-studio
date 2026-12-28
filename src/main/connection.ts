@@ -22,16 +22,23 @@ interface Hear {
   here(): Promise<unknown>
 }
 
-const FOLDER = '.island-studio/program'
-// Unpacks the files on the other side. Needs nothing there but Python itself.
-const RECEIVE = `import base64,json,os,shutil,sys
-base=os.path.expanduser("~/${FOLDER}")
-shutil.rmtree(base,ignore_errors=True)
-for name,data in json.load(sys.stdin).items():
-    path=os.path.join(base,name)
-    os.makedirs(os.path.dirname(path),exist_ok=True)
-    open(path,"wb").write(base64.b64decode(data))
-print("ready",sys.version.split()[0])`
+// Unpacks the program from the first line that it hears, then runs it. The lock is free again when this process ends:
+// with the programs of two people at once, Luma-1 would go on after a Stop. Needs nothing there but Python itself.
+const START = `import base64,fcntl,json,os,runpy,shutil,sys
+base=os.path.expanduser("~/.island-studio/program")
+files=json.loads(sys.stdin.readline())
+try:
+    os.makedirs(os.path.dirname(base),exist_ok=True)
+    lock=open(base+".lock","w")
+    fcntl.lockf(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    shutil.rmtree(base,ignore_errors=True)
+    for name,data in files.items():
+        path=os.path.join(base,name)
+        os.makedirs(os.path.dirname(path),exist_ok=True)
+        open(path,"wb").write(base64.b64decode(data))
+except BlockingIOError: sys.exit("Another program is still running on this robot. Wait until it has ended.")
+except OSError as e: sys.exit(f"The program could not be copied. {e}")
+runpy.run_path(base+"/run.py",run_name="__main__")`
 
 // Finds the movement program where island/_luma.py finds it. A second stop would release the motors at once, and the
 // robot would drop. So none is sent while it folds, and this order takes until the robot has told that it does (0) or
@@ -142,17 +149,8 @@ export class Connection {
     const packed = JSON.stringify(
       Object.fromEntries(Object.entries(files).map(([n, b]) => [n, Buffer.from(b).toString('base64')])),
     )
-    const sent = await this.command(c, `python3 -c '${RECEIVE}'`, packed)
-    if (!sent.out.startsWith('ready')) {
-      this.close()
-      throw new Error(`The program could not be copied. ${sent.err.trim().split('\n').at(-1) ?? ''}`.trim())
-    }
-    if (this.asked) {
-      this.close()
-      return hear.ended({})
-    }
     await new Promise<void>((done, fail) =>
-      c.exec(`python3 -u ~/${FOLDER}/run.py`, (e, ch) => {
+      c.exec(`python3 -u -c '${START}'`, (e, ch) => {
         if (e) return fail(e)
         this.channel = ch
         let why: Ending = {}
@@ -184,7 +182,9 @@ export class Connection {
         // A window that hangs has no Stop button. Then nothing is sent, and the program there ends after five seconds.
         const beat = () => this.channel === ch && ch.write('\x01here\n')
         this.beat = setInterval(() => void hear.here().then(beat, () => {}), 1000)
-        if (this.asked) this.stop()
+        if (this.asked)
+          this.close() // Stop came first. So the program is not even sent.
+        else ch.write(`${packed}\n`)
         done()
       }),
     )
