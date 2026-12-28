@@ -249,7 +249,7 @@ describe.skipIf(process.platform === 'win32')(
       test('stands when the connection breaks', async ({ luma }) => {
         void luma.run(go + 'wait(60)', async (c) => {
           await until(() => luma.state().phase === 'walk')
-          c['client']!.destroy()
+          c['client']?.destroy()
         })
         await until(() => luma.read('diary.txt').includes('stands'))
         expect(luma.read('diary.txt')).toMatch(/^walks 0.2 30.0 -?0.0\nstands\n$/)
