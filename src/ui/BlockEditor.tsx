@@ -67,7 +67,7 @@ export default function BlockEditor() {
       renderer: 'island',
       theme: themes[dark ? 'dark' : 'light'],
       media: '/vendor/blockly/',
-      plugins: { flyoutsVerticalToolbox: Flyout },
+      plugins: { flyoutsVerticalToolbox: Flyout, connectionChecker: 'island' },
       sounds: false,
       trashcan: true,
       zoom: { controls: false, wheel: false, startScale: SCALE, minScale: 0.35, maxScale: 1.6 },

@@ -11,6 +11,23 @@ const text = (page, wanted) =>
   page.waitForFunction((t) => document.querySelector('.console')?.textContent.includes(t), wanted, {
     timeout: 60_000,
   })
+/** Takes a block out of its list with the mouse and drops it just under the start block. */
+async function drop(page, list, words) {
+  await page.click(`.blocklyToolboxCategory:has-text("${list}")`)
+  const from = await page
+    .locator(`.blocklyFlyout .blocklyDraggable:has-text("${words}")`)
+    .first()
+    .boundingBox()
+  const start = page.locator(
+    '.blocklyBlockCanvas > .blocklyDraggable:has-text("when the program starts") > .blocklyPath',
+  )
+  const to = await start.first().boundingBox()
+  await page.mouse.move(from.x + 7, from.y + 9)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 30, to.y + to.height + 30, { steps: 8 })
+  await page.mouse.move(to.x + 7, to.y + to.height + 9, { steps: 4 })
+  await page.mouse.up()
+}
 
 await studio(async (page) => {
   // A new project. Its program is there already, and Luma-1 walks.
@@ -29,6 +46,23 @@ await studio(async (page) => {
   await page.locator('.lessons li .button').first().click()
   await page.waitForSelector('.lesson ol li')
   await page.waitForSelector('.blocklySvg')
+
+  // A loop takes the blocks below it inside, as the third lesson says. One without an end does so, too.
+  await page.click('.rail >> text=Learn')
+  await page.click('.lessons li:has-text("Walk a square") .button')
+  await page.waitForSelector('.lesson >> text=Walk a square')
+  await page.click('#tab-code')
+  await drop(page, 'Control', 'repeat')
+  await drop(page, 'Control', 'forever')
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll('.panel .view-line')]
+    lines.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top))
+    const code = lines
+      .map((l) => l.textContent.trim())
+      .join('\n')
+      .replace(/\u00a0/g, ' ')
+    return code.includes('while True:\nfor _ in range(10):\nrobot.walk(0.5)\nrobot.turn')
+  })
 
   // Luma-1 walks to its first corner and says so. Then Stop stops it.
   await page.click('.rail >> text=Learn')

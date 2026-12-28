@@ -103,6 +103,28 @@ export class Flyout extends Blockly.VerticalFlyout {
   override readonly MARGIN = 18
 }
 
+// ---- a block with a gap, such as a loop, takes the blocks below it inside when it is dropped above them
+const { ConnectionType: At } = Blockly
+const gap = (b: Blockly.Block) => {
+  const first = b.inputList.find((i) => i.type === Blockly.inputs.inputTypes.STATEMENT)?.connection
+  return first && !first.targetBlock() && !b.getNextBlock() ? first : null
+}
+const below = Blockly.Connection.getConnectionForOrphanedConnection
+Blockly.Connection.getConnectionForOrphanedConnection = (dropped, rest) =>
+  (rest.type === At.PREVIOUS_STATEMENT && gap(dropped)) || below(dropped, rest)
+/** Blockly keeps a block with nothing below it, such as "forever", out of a stack. With a gap it may go there. */
+class Checker extends Blockly.ConnectionChecker {
+  override doDragChecks(a: Blockly.RenderedConnection, b: Blockly.RenderedConnection, distance: number) {
+    const wraps = b.type === At.NEXT_STATEMENT && !!gap(a.getSourceBlock()) && b.targetBlock()?.isMovable()
+    return wraps
+      ? a.distanceFrom(b) <= distance && !Blockly.common.draggingConnections.includes(b)
+      : super.doDragChecks(a, b, distance)
+  }
+}
+Blockly.registry.register(Blockly.registry.Type.CONNECTION_CHECKER, 'island', Checker)
+// This preview only draws. The other one, which v14 removes, moves the blocks about and would lose those in the gap.
+Blockly.InsertionMarkerPreviewer.useFastInsertionMarkers = true
+
 // ---- blocks
 export function toJson(type: string, b: Block, colour: Colour) {
   const names: string[] = []
@@ -159,6 +181,7 @@ for (const [type, colour] of [
     this.addClass?.(`ink-${colour}`)
   }
 }
+
 /** Stand-ins for blocks whose add-on is gone, so that opening and saving a project never loses anything. */
 export function defineMissing(blocks: Blocks, all: Catalog) {
   const visit = (n: Node | undefined, value: boolean) => {
