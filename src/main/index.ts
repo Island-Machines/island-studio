@@ -23,6 +23,10 @@ import { packFolders, readAddon, readPack } from '../shared/packs.ts'
 import { Connection, type Target } from './connection.ts'
 import * as disk from './disk.ts'
 
+// Without a graphics card the processor draws the robot. This is only for pages one can trust, and Studio shows its own.
+// Programs of other people run in the simulator's thread, which gives up everything that draws.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader')
+
 const ORIGIN = 'app://studio'
 const DEV = process.env.ELECTRON_RENDERER_URL
 const root = app.isPackaged ? process.resourcesPath : join(import.meta.dirname, '../..')

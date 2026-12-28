@@ -45,6 +45,9 @@ export type News =
   | { type: 'ended'; mistake?: Mistake }
   | { type: 'broken'; message: string }
 
+// Programs of other people run in this thread. None of them needs to draw, or a thread of its own that Stop does not know.
+for (const name of ['OffscreenCanvas', 'Worker']) Reflect.deleteProperty(self, name)
+
 const tell = (news: News) => postMessage(news)
 const words = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const get = async (url: string) => {

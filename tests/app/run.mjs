@@ -111,6 +111,13 @@ await studio(async (page) => {
   await page.waitForTimeout(1500)
   assert.equal(await page.locator(running).count(), 0, 'It ran on after Stop.')
 
+  // A program that somebody sent reaches neither the graphics of this computer nor a thread that Stop does not know.
+  const reach =
+    'import js\nfrom island import *\n\nsay([n for n in ("OffscreenCanvas", "Worker") if hasattr(js, n)])\n'
+  await project(page, { name: 'Reach', mode: 'code' }, { 'main.py': reach })
+  await page.click('.run')
+  await text(page, '[]')
+
   // Code that asks a question. It waits while you look at something else, and the console takes the answer.
   // Then it talks without a pause, and Stop still works.
   const code =
@@ -126,6 +133,9 @@ await studio(async (page) => {
   await page.click('.stop')
   await page.waitForSelector(running, { state: 'detached' })
 })
+
+/** The first window had no graphics card. The others have one. */
+const studioWithCard = (work) => studio(work, { card: true })
 
 // The real robot, with a stand-in for its movement program. Its computer runs Linux, so Windows cannot play it.
 if (process.platform !== 'win32') {
@@ -148,7 +158,7 @@ if (process.platform !== 'win32') {
     await page.keyboard.press('Enter')
   }
   try {
-    await studio(async (page) => {
+    await studioWithCard(async (page) => {
       await project(page, { name: 'Other', mode: 'code' }, { 'main.py': '' })
       await walk(page)
       // Stop also counts while the program is still on its way to the robot.
@@ -191,7 +201,7 @@ if (process.platform !== 'win32') {
       await until(stands)
     })
     // Somebody closes the window while the robot walks.
-    await studio(async (page) => {
+    await studioWithCard(async (page) => {
       await walk(page)
       await until(() => walks() === 4)
     })

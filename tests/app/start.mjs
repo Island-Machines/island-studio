@@ -13,9 +13,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const packed = process.env.ISLAND_STUDIO_APP
 
 /** Starts Studio and gives back its address for tests, as soon as the page is there. */
-async function start(home) {
-  // Hidden displays have no graphics card, and test machines often forbid the sandbox.
-  const flags = ['--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+async function start(home, card) {
+  const flags = ['--remote-debugging-port=0']
+  // Test machines have no graphics card, except for the Macs. With this the processor plays one.
+  if (card && process.platform !== 'darwin') flags.push('--use-angle=swiftshader')
+  // They often forbid the sandbox, too.
   if (process.platform === 'linux') flags.push('--ozone-platform=x11', '--no-sandbox')
   if (!packed) flags.push(root)
   const app = spawn(packed ?? (await import('electron')).default, flags, {
@@ -36,10 +38,13 @@ async function start(home) {
   throw new Error(`Studio did not start.\n${said}`)
 }
 
-/** Gives the window to `work` and closes it afterwards. Throws when the page reports a mistake. */
-export async function studio(work, width = 1440, height = 900) {
+/**
+ * Gives the window to `work` and closes it afterwards. Throws when the page reports a mistake.
+ * With `card` the robot is drawn as on a computer with a graphics card, and without it in the light way.
+ */
+export async function studio(work, { width = 1440, height = 900, card = false } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'island-studio-'))
-  const { app, address } = await start(home)
+  const { app, address } = await start(home, card)
   const ended = once(app, 'exit')
   const mistakes = []
   try {

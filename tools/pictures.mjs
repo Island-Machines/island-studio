@@ -79,8 +79,7 @@ for (const [name, scene] of Object.entries(scenes)) {
       await scene(page)
       await page.screenshot({ path: join(folder, `${name}.png`) })
     },
-    1280,
-    800,
+    { width: 1280, height: 800, card: true },
   )
   console.log(`docs/images/${name}.png`)
 }

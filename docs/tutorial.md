@@ -199,6 +199,7 @@ Walking and turning work on the real robot. Its arms move only in the simulator 
 | "Press Stop first"                                  | A program still runs on your real robot. Press **Stop** at the top. After that, another project opens               |
 | "This project needs the add-on …"                   | Ask the person you got the project from for the `.islandpack` file, and add it under **Add-ons**                    |
 | "This project was made with an older Island Studio" | Older versions worked in another way. The files are untouched: start a new project and copy over what you need      |
+| Luma-1 looks rough, or moves in jerks               | Studio found no graphics card, so the processor draws. Your program does the same as on any other computer          |
 | I moved something to the trash by mistake           | It is in the trash of your computer. Put it back from there                                                         |
 | The real robot does not answer, or does not walk    | See [When it does not work](real-robot.md#when-it-does-not-work)                                                    |
 

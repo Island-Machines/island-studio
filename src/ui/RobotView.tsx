@@ -36,6 +36,37 @@ const look = (dark: boolean) =>
         sun: 2.4,
       }
 
+/** Without a graphics card the processor draws. It is slow, so the robot gets a simpler shape and fewer pictures. */
+const weak = !document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
+
+/** Leaves a fifth of the triangles. No surface moves by more than a millimetre. */
+async function simplify(robot: THREE.Object3D) {
+  // @ts-expect-error @types/three leaves this module out
+  const { MeshoptSimplifier } = await import('three/examples/jsm/libs/meshopt_simplifier.module.js')
+  await MeshoptSimplifier.ready
+  robot.updateMatrixWorld()
+  robot.traverse((o) => {
+    const { isMesh, geometry, material } = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+    // Small parts stay as they are, or the eyes would sink into the head.
+    if (!isMesh || !geometry.index || geometry.index.count < 3000) return
+    const at = geometry.getAttribute('position')
+    const places = new Float32Array(3 * at.count)
+    for (let i = 0; i < at.count; i++) places.set([at.getX(i), at.getY(i), at.getZ(i)], 3 * i)
+    const millimetre = 0.001 / o.getWorldScale(new THREE.Vector3()).x
+    const flags = ['ErrorAbsolute', 'Permissive', 'Prune']
+    const [index] = MeshoptSimplifier.simplify(
+      new Uint32Array(geometry.index.array),
+      places,
+      3,
+      0,
+      millimetre,
+      flags,
+    )
+    geometry.setIndex(new THREE.BufferAttribute(index, 1))
+    material.flatShading = true // the old directions of the surface do not fit any more
+  })
+}
+
 class View {
   private renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
@@ -58,8 +89,8 @@ class View {
   constructor(canvas: HTMLCanvasElement, world: World, dark: boolean) {
     this.colors = look(dark)
     const { colors: c, scene, camera } = this
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !weak })
+    this.renderer.setPixelRatio(Math.min(weak ? 1 : 2, devicePixelRatio))
     camera.up.set(0, 0, 1)
     scene.background = new THREE.Color(c.ground)
     scene.fog = new THREE.Fog(c.ground, 6, 14)
@@ -68,7 +99,7 @@ class View {
     back.position.set(-3, 2, 2)
     this.sun.intensity = c.sun
     scene.add(back, this.sun, this.sun.target)
-    if (!dark) {
+    if (!dark && !weak) {
       // On a light floor a shadow shows where the robot stands. On black nobody would see it.
       this.renderer.shadowMap.enabled = true
       const floor = new THREE.Mesh(
@@ -89,14 +120,18 @@ class View {
     this.build(world)
     this.watch = new ResizeObserver(() => this.resize())
     this.watch.observe(canvas.parentElement!)
-    const loop = () => {
+    let [drawn, rest] = [0, 0]
+    const loop = (now: number) => {
       this.timer = requestAnimationFrame(loop)
-      if (!this.stale) return
+      // The window gets as much time for its buttons as the last picture took. One that was hidden takes no longer rest.
+      if (weak && drawn) [drawn, rest] = [0, now + Math.min(1000, now - drawn)]
+      if (!this.stale || now < rest) return
       this.stale = false
       this.seeThrough()
       this.renderer.render(this.scene, this.camera)
+      drawn = now
     }
-    loop()
+    loop(0)
   }
   /** A wall between the camera and the robot turns to glass. */
   private seeThrough() {
@@ -190,6 +225,7 @@ class View {
         this.scene.add(body)
       }
     const file = await new GLTFLoader().loadAsync(visual)
+    if (weak) await simplify(file.scene)
     file.scene.traverse((o) => {
       o.castShadow = (o as THREE.Mesh).isMesh
       const m = (o as THREE.Mesh).material as THREE.Material | undefined
