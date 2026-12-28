@@ -64,6 +64,7 @@ What Studio does for safety:
 - It sends only the named movements a person could type at the robot: walk, halt and stop. It never moves a single motor.
 - It refuses to walk when the robot does not stand, when movement is not allowed, or for more than 30 seconds at once.
 - When a program ends in the middle of a walk, or the connection breaks, or Studio hangs, the robot plants its feet and stands. If it had not set off yet, it takes one small step on the spot instead of the walk.
+- When Luma-1 loses its balance during a walk, it folds down by itself and your program ends. In the simulator the program goes on, so that it can say what happened.
 - After an **Emergency stop** it waits until the robot says that it folds down. If it hears nothing, it tells you to use the switch.
 - Press **Emergency stop** as often as you like: Studio sends one stop, and Luma-1 folds slowly.
 
@@ -78,6 +79,7 @@ What Studio does for safety:
 | "This is not the robot you saved"           | Another computer has this address now, or the robot's system is new. If you are sure, remove it and add it again |
 | "Movement is switched off on this robot"    | [Allow it at the robot](#get-the-robot-ready-once)                                                               |
 | "Luma-1 is not standing"                    | Let it stand first, step 3 of [Run a program](#run-a-program)                                                    |
+| "Luma-1 is folding down, or its motors …"   | It lost its balance, or somebody stopped it at the robot. Look at it, then let it stand again                    |
 | "Luma-1 does not stand well enough to walk" | Both feet have to stand flat on the floor. Look at them and try again                                            |
 | "Studio did not react for a few seconds"    | The window on your computer hung, so the program ended to be safe. Press **Run** again                           |
 

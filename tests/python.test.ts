@@ -54,15 +54,23 @@ test('Luma-1 stops where it should', { timeout: 60_000 }, async () => {
   const r = await python('from island import *\nrobot.walk(0.5)', { seconds: 30 })
   expect(Math.abs(r.robot.distance - 0.5)).toBeLessThan(0.06)
 })
-test('nothing counts any more once Luma-1 has fallen', { timeout: 60_000 }, async () => {
-  let fell = 0
-  const code = 'from island import *\nrobot.arm("both", "up")\nrobot.walk(2)\nwait(5)'
+test('a fall ends the walk, and nothing counts any more', { timeout: 60_000 }, async () => {
+  const fell = { distance: 0, time: 0 }
+  const code = `from island import *
+robot.arm("both", "up")
+robot.walk(3)
+say(robot.fallen, seconds())
+wait(5)`
   const r = await python(code, {
     seconds: 30,
-    watch: (robot) => void (robot.luma.command('fallen', {}).value && (fell ||= robot.distance)),
+    watch: ({ luma, distance, data }) => {
+      if (!fell.time && luma.command('fallen', {}).value) Object.assign(fell, { distance, time: data.time })
+    },
   })
-  expect(fell).toBeGreaterThan(1)
-  expect(r.robot.distance).toBe(fell)
+  expect(fell.distance).toBeGreaterThan(1)
+  expect(r.robot.distance).toBe(fell.distance)
+  const [, went] = /^True (.*)\n$/.exec(r.text) ?? []
+  expect(Number(went) - fell.time).toBeLessThan(0.1)
 })
 test('a goal hears words that arrive letter by letter', () => {
   const goals = new Goals([{ says: 'Round 5' }], () => false)

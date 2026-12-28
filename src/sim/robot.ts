@@ -253,7 +253,7 @@ export class Luma {
       let stopping = false
       return {
         busy: () => {
-          if (stopping) return c.phase === 'walk'
+          if (stopping || c.why) return c.phase === 'walk'
           const left = a.metres! - Math.hypot(q[0] - from[0], q[1] - from[1])
           // The steps get smaller on the way, so that it stops where it should.
           c.walk(Math.min(speed, Math.max(0.06, 0.4 * left)), 0)
