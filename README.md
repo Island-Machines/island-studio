@@ -108,3 +108,5 @@ This is a new program. It shares no code with the earlier ones. Your old project
 ## License and thanks
 
 Island Studio is free under the [MIT license](LICENSE). It stands on the work of others: [Blockly](https://developers.google.com/blockly), [Monaco](https://microsoft.github.io/monaco-editor/), [Electron](https://www.electronjs.org), [MuJoCo](https://mujoco.org), [Pyodide](https://pyodide.org), [three.js](https://threejs.org) and [Tabler Icons](https://tabler.io/icons). Their licenses come with the app, in its folder `licenses`.
+
+Sharing a fork of Island Studio™? Please identify the publisher so people can distinguish your build from an [Island Machines™ release](https://github.com/Island-Machines/island-studio/releases). Our [brand guidelines](https://github.com/Island-Machines/.github/blob/main/profile/README.md#brand-use) leave the MIT license unchanged.
