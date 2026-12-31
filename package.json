@@ -6,7 +6,7 @@
   "type": "module",
   "description": "Program Luma-1 with blocks or Python, and try it in the simulator first.",
   "author": "Island Machines",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "homepage": "https://github.com/Island-Machines/island-studio",
   "main": "out/main/index.js",
   "desktopName": "island-studio.desktop",

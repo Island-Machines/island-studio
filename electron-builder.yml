@@ -1,7 +1,7 @@
 # How the app is packed. Run: npm run package
 appId: com.islandmachines.studio
 productName: Island Studio
-copyright: Copyright © Island Machines
+copyright: Copyright (c) 2026 Island Machines
 # No version in the name, so the links in the README always give the newest one.
 artifactName: Island-Studio-${os}-${arch}.${ext}
 directories:
@@ -33,6 +33,12 @@ extraResources:
     to: vendor/pyodide
     filter: ['*.mjs', '*.wasm', '*.zip', '*.json']
   # Everybody's licenses. Vite lists those of the code it packs. MuJoCo and Pyodide come from npm without theirs.
+  - from: LICENSE
+    to: licenses/LICENSE
+  - from: COMMERCIAL-LICENSE.md
+    to: licenses/COMMERCIAL-LICENSE.md
+  - from: WEIGHTS-LICENSE.md
+    to: licenses/WEIGHTS-LICENSE.md
   - from: assets/licenses
     to: licenses
   - from: out/ui/licenses.md

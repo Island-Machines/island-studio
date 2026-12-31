@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "author": "Island Machines",
   "about": "Ten small lessons, from the first hello to your own Python, and programs to take apart.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "lessons": [
     {
       "id": "hello",

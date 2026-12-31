@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "author": "Island Machines",
   "about": "The walking robot of Island Machines, with the balance controller and the trained network of the real one.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only; weights separate",
   "categories": [
     { "id": "walking", "name": "Walking", "colour": "red" },
     { "id": "arms", "name": "Arms", "colour": "red" },

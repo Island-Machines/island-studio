@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "author": "Island Machines",
   "about": "The blocks every program needs: loops, decisions, numbers, text and variables.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "categories": [
     { "id": "control", "name": "Control", "colour": "orange" },
     { "id": "logic", "name": "Logic", "colour": "green" },

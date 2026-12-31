@@ -195,8 +195,8 @@ export default function Settings() {
       <section>
         <h2>About</h2>
         <p>
-          Island Studio {info!.version}, made by Island Machines. Free and open source under the MIT license.
-          Your projects are in <code>{info!.folder}</code>.
+          Island Studio {info!.version}, made by Island Machines. Licensed under GNU AGPL v3.0, with
+          commercial licensing available. Your projects are in <code>{info!.folder}</code>.
         </p>
         <div className="row">
           <Guide file="tutorial.md">Tutorial</Guide>

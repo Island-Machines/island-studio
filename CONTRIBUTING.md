@@ -80,4 +80,6 @@ Studio is the platform for the robots of Island Machines. The next one needs the
 2. Run `npm run check` and `npm test`.
 3. Open a pull request and say in a few words what is better now.
 
-By sending a change you agree that it is published under the [MIT license](LICENSE).
+## Contributor License Agreement
+
+**All contributions are governed by the [Island Machines Contributor License Agreement (CLA)](CLA.md).** By submitting a pull request or other contribution, you confirm that you have read and agree to [CLA.md](CLA.md), including Island Machines' right to distribute and dual-license contributions under both [GNU AGPL v3.0](LICENSE) and [commercial](COMMERCIAL-LICENSE.md) terms.

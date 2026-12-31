@@ -1,4 +1,9 @@
-Island Studio is free under the MIT license: https://github.com/Island-Machines/island-studio
+Copyright (c) 2026 Island Machines
+
+Island Studio is licensed under GNU AGPL v3.0 (see LICENSE), with a commercial
+dual license available from Island Machines (see COMMERCIAL-LICENSE.md). Bundled
+trained policies and weights are governed by the Island Machines Weights License
+(see WEIGHTS-LICENSE.md): https://github.com/Island-Machines/island-studio
 
 It is made from the work of others. Their licenses are in this folder:
 
